@@ -1,0 +1,18 @@
+$kind: http-request
+name: MX - generic-word decoy stays clean (expect PASS)
+url: '{{baseUrl}}/v1/screen/mx'
+method: POST
+headers:
+  Content-Type: application/xml
+body:
+  type: text
+  content: <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><GrpHdr><MsgId>{{runId}}</MsgId><CreDtTm>2026-11-15T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf></GrpHdr><CdtTrfTxInf><PmtId><InstrId>I0</InstrId><EndToEndId>E2E0</EndToEndId><UETR>00000000-0000-0000-0000-000000000001</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-11-15</IntrBkSttlmDt><ChrgBr>SHAR</ChrgBr><InstgAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></InstgAgt><InstdAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></InstdAgt><Dbtr><Nm>Sani Fatinves</Nm><PstlAdr><StrtNm>145 Station Street</StrtNm><TwnNm>NEW YORK</TwnNm><Ctry>US</Ctry></PstlAdr></Dbtr><DbtrAcct><Id><IBAN>FR1420041010050500013M02606</IBAN></Id></DbtrAcct><DbtrAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></DbtrAgt><CdtrAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></CdtrAgt><Cdtr><Nm>Global
+    Industrial Holdings</Nm><PstlAdr><StrtNm>Main Street</StrtNm><TwnNm>LONDON</TwnNm><Ctry>GB</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('PASS', () => pm.expect(r.decision).to.eql('PASS'));
+  language: text/javascript
+order: 4000

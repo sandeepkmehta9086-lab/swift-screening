@@ -1,0 +1,14 @@
+$kind: http-request
+name: Disposition with wrong content type (415)
+url: '{{baseUrl}}/v1/alerts/{{reviewAlertId}}/disposition'
+method: POST
+headers:
+  Content-Type: text/plain
+body:
+  type: text
+  content: true_match
+scripts:
+- type: afterResponse
+  code: pm.test('415', () => pm.response.to.have.status(415));
+  language: text/javascript
+order: 4000

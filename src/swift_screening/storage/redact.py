@@ -16,6 +16,9 @@ def redact_result(data: dict[str, Any]) -> dict[str, Any]:
         {**g, "input_value": None, "explanation": _strip_quoted(g.get("explanation", ""))}
         for g in data.get("geo_findings", [])
     ]
+    out["truncation_findings"] = [
+        {**t, "mt_value": None, "mx_value": None} for t in data.get("truncation_findings", [])
+    ]
     out["summary"] = ""
     out["stateless"] = True
     return out

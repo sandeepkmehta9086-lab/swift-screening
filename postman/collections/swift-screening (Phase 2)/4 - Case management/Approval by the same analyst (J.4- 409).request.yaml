@@ -1,0 +1,21 @@
+$kind: http-request
+name: 'Approval by the same analyst (J.4: 409)'
+url: '{{baseUrl}}/v1/alerts/{{blockAlertId}}/approval'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "approve": true,
+      "reason": "I agree with myself",
+      "analyst_id": "analyst-1"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('409', () => pm.response.to.have.status(409));
+    pm.test('four-eyes message', () => pm.expect(pm.response.json().detail).to.include('four-eyes'));
+  language: text/javascript
+order: 6000

@@ -1,0 +1,11 @@
+$kind: http-request
+name: List SLA-breached alerts (J.6 filter)
+url: '{{baseUrl}}/v1/alerts?sla_breached=true'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('every row is breached', () => pm.response.json().forEach(a => pm.expect(a.sla_breached).to.eql(true)));
+  language: text/javascript
+order: 13000

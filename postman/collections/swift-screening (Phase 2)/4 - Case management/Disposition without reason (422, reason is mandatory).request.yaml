@@ -1,0 +1,18 @@
+$kind: http-request
+name: Disposition without reason (422, reason is mandatory)
+url: '{{baseUrl}}/v1/alerts/{{blockAlertId}}/disposition'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "disposition": "false_positive",
+      "analyst_id": "analyst-1"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('422', () => pm.response.to.have.status(422));
+  language: text/javascript
+order: 4000

@@ -38,19 +38,19 @@ generated recall benchmark (every list name x obfuscation x field).
 | B.10 | 1 | tests/unit/test_mx_parser.py |  |  |
 | B.11 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_mx_parser.py | R |  |
 | B.12 | 1 | tests/unit/test_mx_parser.py |  |  |
-| C.1 | 1 | tests/integration/test_screening_scenarios.py | R | B |
+| C.1 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_uk_and_ofac_consolidated.py | R | B |
 | C.2 | 1 | tests/integration/test_screening_scenarios.py | R | B |
 | C.3 | 1 | tests/integration/test_screening_scenarios.py | R | B |
 | C.4 | 1 | tests/integration/test_screening_scenarios.py | R | B |
 | C.5 | 1 | tests/integration/test_screening_scenarios.py | R | B |
 | C.6 | 1 | tests/integration/test_screening_scenarios.py | R | B |
-| C.7 | 1 | tests/integration/test_screening_scenarios.py | R | B |
-| C.8 | 1 | tests/integration/test_screening_scenarios.py | R | B |
+| C.7 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_surname_honorifics.py | R | B |
+| C.8 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_surname_honorifics.py | R | B |
 | C.9 | 1 | tests/integration/test_screening_scenarios.py | R |  |
 | C.10 | 1 | tests/integration/test_screening_scenarios.py | R |  |
-| C.11 | 1 | tests/integration/test_screening_scenarios.py | R |  |
+| C.11 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_uk_and_ofac_consolidated.py | R |  |
 | C.12 | 1 | tests/integration/test_screening_scenarios.py | R |  |
-| C.13 | 1 | tests/integration/test_screening_scenarios.py | R |  |
+| C.13 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_uk_and_ofac_consolidated.py | R |  |
 | C.14 | 1 | tests/integration/test_screening_scenarios.py | R |  |
 | D.1 | 1 | tests/integration/test_screening_scenarios.py | R |  |
 | D.2 | 1 | tests/integration/test_screening_scenarios.py | R |  |
@@ -59,17 +59,17 @@ generated recall benchmark (every list name x obfuscation x field).
 | D.5 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
 | D.6 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
 | D.7 | 1 | tests/integration/test_screening_scenarios.py |  |  |
-| D.8 | 1 | tests/integration/test_screening_scenarios.py | R |  |
+| D.8 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_uk_and_ofac_consolidated.py | R |  |
 | E.1 | 1 | tests/unit/test_geo_policy_extraction.py |  |  |
 | E.2 | 1 | tests/unit/test_geo_policy_extraction.py |  |  |
 | E.3 | 1 | tests/unit/test_geo_policy_extraction.py |  |  |
 | E.4 | 1 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
 | E.5 | 1 | tests/unit/test_geo_policy_extraction.py |  |  |
 | E.6 | 1 | tests/unit/test_geo_policy_extraction.py |  |  |
-| F.1 | 1 | tests/unit/test_lists.py |  |  |
+| F.1 | 1 | tests/unit/test_lists.py<br>tests/unit/test_uk_and_ofac_consolidated.py |  |  |
 | F.2 | 1 | tests/unit/test_lists.py |  |  |
 | F.3 | 1 | tests/unit/test_lists.py |  |  |
-| F.4 | 1 | tests/unit/test_lists.py |  |  |
+| F.4 | 1 | tests/unit/test_lists.py<br>tests/unit/test_uk_and_ofac_consolidated.py |  |  |
 | F.5 | 1 | tests/unit/test_lists.py |  |  |
 | F.6 | 1 | tests/integration/test_audit.py |  |  |
 | H.1 | 1 | tests/integration/test_api.py |  |  |
@@ -80,29 +80,69 @@ generated recall benchmark (every list name x obfuscation x field).
 | H.6 | 1 | tests/integration/test_api.py |  |  |
 | H.7 | 1 | tests/integration/test_api.py |  |  |
 | H.8 | 1 | tests/integration/test_api.py |  |  |
-| I.1 | 1 | tests/integration/test_audit.py |  |  |
-| I.2 | 1 | tests/integration/test_audit.py |  |  |
+| I.1 | 1 | tests/integration/test_audit.py<br>tests/perf/test_audit_chain_10k.py |  |  |
+| I.2 | 1 | tests/integration/test_audit.py<br>tests/perf/test_audit_chain_10k.py |  |  |
 | I.3 | 1 | tests/integration/test_audit.py |  |  |
 | I.4 | 1 | tests/integration/test_audit.py |  |  |
 | I.5 | 1 | tests/integration/test_audit.py |  |  |
 | I.6 | 1 | tests/integration/test_audit.py |  |  |
-| C.15 | 1 (early) | tests/integration/test_screening_scenarios.py | R |  |
-| C.16 | 1 (early) | tests/integration/test_screening_scenarios.py | R |  |
-| C.17 | 1 (early) | tests/integration/test_screening_scenarios.py | R |  |
-| C.18 | 1 (early) | tests/integration/test_screening_scenarios.py | R |  |
-| C.19 | 1 (early) | tests/integration/test_screening_scenarios.py | R | B |
-| C.20 | 1 (early) | tests/integration/test_screening_scenarios.py | R | B |
-| C.21 | 1 (early) | tests/integration/test_screening_scenarios.py | R | B |
-| C.22 | 1 (early) | tests/integration/test_screening_scenarios.py | R | B |
-| C.24 | 1 (early) | tests/integration/test_screening_scenarios.py |  |  |
-| D.10 | 1 (early) | tests/integration/test_screening_scenarios.py | R |  |
-| D.11 | 1 (early) | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
-| D.12 | 1 (early) | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
-| L.1 | 1 (early) | tests/integration/test_api.py |  |  |
-| L.6 | 1 (early) | tests/integration/test_screening_scenarios.py<br>tests/unit/test_lists.py |  |  |
-| L.7 | 1 (early) | tests/unit/test_lists.py |  |  |
-| L.8 | 1 (early) | tests/integration/test_api.py |  |  |
-| O.1 | 1 (early) | tests/integration/test_api.py |  |  |
-| O.4 | 1 (early) | tests/integration/test_api.py |  |  |
+| C.15 | 2 | tests/integration/test_screening_scenarios.py | R |  |
+| C.16 | 2 | tests/integration/test_phase2_screening.py<br>tests/integration/test_screening_scenarios.py<br>tests/unit/test_surname_honorifics.py | R |  |
+| C.17 | 2 | tests/integration/test_phase2_screening.py<br>tests/integration/test_screening_scenarios.py | R |  |
+| C.18 | 2 | tests/integration/test_screening_scenarios.py | R |  |
+| C.19 | 2 | tests/integration/test_screening_scenarios.py | R | B |
+| C.20 | 2 | tests/integration/test_screening_scenarios.py | R | B |
+| C.21 | 2 | tests/integration/test_screening_scenarios.py | R | B |
+| C.22 | 2 | tests/integration/test_screening_scenarios.py | R | B |
+| C.23 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_semantic_and_scorer.py |  |  |
+| C.24 | 2 | tests/integration/test_phase2_screening.py<br>tests/integration/test_screening_scenarios.py<br>tests/unit/test_semantic_and_scorer.py |  |  |
+| D.9 | 2 | tests/integration/test_phase2_screening.py |  |  |
+| D.10 | 2 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_uk_and_ofac_consolidated.py | R |  |
+| D.11 | 2 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
+| D.12 | 2 | tests/integration/test_screening_scenarios.py<br>tests/unit/test_geo_policy_extraction.py |  |  |
+| G.1 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_ner_extractor.py |  |  |
+| G.2 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_ner_extractor.py |  |  |
+| G.3 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_ner_extractor.py |  |  |
+| G.4 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_ner_extractor.py |  |  |
+| G.5 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_ner_extractor.py |  |  |
+| G.6 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_semantic_and_scorer.py |  |  |
+| G.7 | 2 | tests/regression/test_regression_ai_layer.py<br>tests/unit/test_interfaces.py<br>tests/unit/test_semantic_and_scorer.py | R |  |
+| G.8 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_semantic_and_scorer.py |  |  |
+| G.9 | 2 | tests/integration/test_phase2_api.py<br>tests/unit/test_llm_explain_and_translation.py |  |  |
+| G.10 | 2 | tests/integration/test_phase2_screening.py<br>tests/unit/test_llm_explain_and_translation.py<br>tests/unit/test_ner_extractor.py |  |  |
+| J.1 | 2 | tests/integration/test_phase2_api.py |  |  |
+| J.2 | 2 | tests/integration/test_phase2_api.py |  |  |
+| J.3 | 2 | tests/integration/test_phase2_api.py |  |  |
+| J.4 | 2 | tests/integration/test_phase2_api.py |  |  |
+| J.5 | 2 | tests/integration/test_phase2_api.py |  |  |
+| J.6 | 2 | tests/integration/test_phase2_api.py |  |  |
+| K.1 | 2 | tests/integration/test_phase2_api.py<br>tests/perf/test_batch_10k.py |  |  |
+| K.2 | 2 | tests/integration/test_phase2_api.py |  |  |
+| K.3 | 2 | tests/integration/test_phase2_api.py |  |  |
+| K.4 | 2 | tests/integration/test_phase2_api.py |  |  |
+| L.1 | 3 | tests/chaos/test_chaos.py<br>tests/integration/test_api.py |  |  |
+| L.2 | 3 | tests/chaos/test_chaos.py<br>tests/regression/test_regression_phase3.py | R |  |
+| L.3 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.4 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.5 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.6 | 3 | tests/chaos/test_chaos.py<br>tests/integration/test_screening_scenarios.py<br>tests/regression/test_regression_phase3.py<br>tests/unit/test_lists.py | R |  |
+| L.7 | 3 | tests/chaos/test_chaos.py<br>tests/unit/test_lists.py |  |  |
+| L.8 | 3 | tests/chaos/test_chaos.py<br>tests/integration/test_api.py |  |  |
+| L.9 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.10 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.11 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.12 | 3 | tests/chaos/test_chaos.py<br>tests/integration/test_phase3_api.py |  |  |
+| L.13 | 3 | tests/chaos/test_chaos.py |  |  |
+| L.14 | 3 | tests/chaos/test_chaos.py |  |  |
+| M.1 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.2 | 3 | tests/integration/test_phase3_evolution.py<br>tests/regression/test_regression_phase3.py | R |  |
+| M.3 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.4 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.5 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.6 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.7 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| M.8 | 3 | tests/integration/test_phase3_evolution.py |  |  |
+| O.1 | early | tests/integration/test_api.py |  |  |
+| O.4 | early | tests/integration/test_api.py |  |  |
 
-Phase 1 scenarios without a test: none
+Phase 1-3 scenarios without a test: none

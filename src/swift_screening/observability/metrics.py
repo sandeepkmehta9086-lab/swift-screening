@@ -32,3 +32,41 @@ LIST_ENTRIES = Gauge(
     ["list_id"],
     registry=REGISTRY,
 )
+
+# ---------------------------------------------------------------------- Phase 3 (self-healing)
+BREAKER_STATE = Gauge(
+    "swift_screening_breaker_state",
+    "Circuit breaker state (0 closed, 1 half-open, 2 open)",
+    ["breaker"],
+    registry=REGISTRY,
+)
+BREAKER_TRANSITIONS = Counter(
+    "swift_screening_breaker_transitions_total",
+    "Circuit breaker state transitions",
+    ["breaker", "to_state"],
+    registry=REGISTRY,
+)
+OPS_ALERTS = Counter(
+    "swift_screening_ops_alerts_total",
+    "Operational alerts raised (self-healing, freshness, drift, governance)",
+    ["kind", "severity"],
+    registry=REGISTRY,
+)
+DLQ_MESSAGES = Counter(
+    "swift_screening_dlq_total",
+    "Messages recorded in the dead-letter queue",
+    ["tenant", "reason"],
+    registry=REGISTRY,
+)
+FALLBACKS = Counter(
+    "swift_screening_fallbacks_total",
+    "Degraded-mode fallbacks taken (scorer->deterministic, semantic->fuzzy, index->REVIEW)",
+    ["component"],
+    registry=REGISTRY,
+)
+DRIFT_ALERT_RATE = Gauge(
+    "swift_screening_drift_alert_rate_ratio",
+    "Current/baseline alert-rate ratio per corridor (last drift run)",
+    ["tenant", "segment"],
+    registry=REGISTRY,
+)

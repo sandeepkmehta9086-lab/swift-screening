@@ -1,0 +1,52 @@
+$kind: http-request
+name: Submit batch with valid and invalid items (202)
+url: '{{baseUrl}}/v1/screen/batch'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "items": [
+        {
+          "format": "MT",
+          "message": "{1:F01BANKGB2LAXXX0000000000}{2:I103DEUTDEFFXXXXN}{3:{108:SYNTH}{121:00000000-0000-0000-0000-000000000007}}{4:\n:20:{{runId}}\n:23B:CRED\n:32A:261115EUR12500,00\n:50K:/FR1420041010050500013M02606\nQualin Zenkalo\n92 Mill Lane\nAMSTERDAM NL\n:52A:BANKGB2LXXX\n:57A:DEUTDEFFXXX\n:59:/NL91ABNA0417164300\nFawilru Monvesdal\n58 Station Street\nAMSTERDAM NL\n:71A:SHA\n-}{5:{CHK:123456789ABC}}",
+          "ref": "clean-mt"
+        },
+        {
+          "format": "MX",
+          "message": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08\"><FIToFICstmrCdtTrf><GrpHdr><MsgId>{{runId}}</MsgId><CreDtTm>2026-11-15T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf></GrpHdr><CdtTrfTxInf><PmtId><InstrId>I0</InstrId><EndToEndId>E2E0</EndToEndId><UETR>00000000-0000-0000-0000-000000000001</UETR></PmtId><IntrBkSttlmAmt Ccy=\"EUR\">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-11-15</IntrBkSttlmDt><ChrgBr>SHAR</ChrgBr><InstgAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></InstgAgt><InstdAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></InstdAgt><Dbtr><Nm>Terlinbel Linchezen</Nm><PstlAdr><StrtNm>98 Harbour Road</StrtNm><TwnNm>NEW YORK</TwnNm><Ctry>US</Ctry></PstlAdr></Dbtr><DbtrAcct><Id><IBAN>GB82WEST12345698765432</IBAN></Id></DbtrAcct><DbtrAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></DbtrAgt><CdtrAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></CdtrAgt><Cdtr><Nm>Denlindal Pitersa Sater</Nm><PstlAdr><StrtNm>16 Mill Lane</StrtNm><TwnNm>SINGAPORE</TwnNm><Ctry>SG</Ctry></PstlAdr></Cdtr><CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>",
+          "ref": "clean-mx"
+        },
+        {
+          "format": "ENTITY",
+          "entity": {
+            "name": "Kim Chol Song",
+            "entity_type": "individual"
+          },
+          "ref": "sanctioned-entity"
+        },
+        {
+          "format": "MT",
+          "message": "not an MT message",
+          "ref": "garbage"
+        },
+        {
+          "format": "XLS",
+          "message": "x",
+          "ref": "bad-format"
+        }
+      ]
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('202', () => pm.response.to.have.status(202));
+    pm.test('queued', () => pm.expect(r.state).to.eql('queued'));
+    pm.test('total', () => pm.expect(r.total).to.eql(5));
+    pm.collectionVariables.set('jobId', r.job_id);
+    pm.collectionVariables.set('pollCount', '0');
+  language: text/javascript
+order: 1000

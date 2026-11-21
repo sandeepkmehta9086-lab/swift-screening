@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWIFT Screening API Tester</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b5cad'/%3E%3Cpath d='M5 4l6 4-6 4z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:#ffffff; --fg:#1b1f24; --muted:#5b6470; --line:#d9dee4; --panel:#f6f8fa; --panel2:#eef1f4;
+    --accent:#0b5cad; --accent-fg:#ffffff; --pass:#1f7a3f; --pass-bg:#e6f4ea; --fail:#b42318; --fail-bg:#fdecea;
+    --warn:#8a5a00; --warn-bg:#fff4d6; --sel:#e3eefb; --code:#f3f5f7;
+    --m-get:#1f7a3f; --m-post:#a15c00; --m-put:#0b5cad; --m-patch:#6b3fa0; --m-delete:#b42318; --m-other:#5b6470;
+    --j-key:#0b5cad; --j-str:#1f7a3f; --j-num:#a15c00; --j-lit:#6b3fa0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#111418; --fg:#e6e8eb; --muted:#9aa4af; --line:#2c333b; --panel:#181c21; --panel2:#1f242a;
+      --accent:#4c9be8; --accent-fg:#0b1118; --pass:#5cc584; --pass-bg:#15291c; --fail:#f2766b; --fail-bg:#33181a;
+      --warn:#e8b74c; --warn-bg:#2e2611; --sel:#1b2a3b; --code:#161a1f;
+      --m-get:#5cc584; --m-post:#e8a34c; --m-put:#4c9be8; --m-patch:#b48cf0; --m-delete:#f2766b; --m-other:#9aa4af;
+      --j-key:#7cb8f2; --j-str:#7fd49b; --j-num:#e8b74c; --j-lit:#c4a2f5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#111418; --fg:#e6e8eb; --muted:#9aa4af; --line:#2c333b; --panel:#181c21; --panel2:#1f242a;
+    --accent:#4c9be8; --accent-fg:#0b1118; --pass:#5cc584; --pass-bg:#15291c; --fail:#f2766b; --fail-bg:#33181a;
+    --warn:#e8b74c; --warn-bg:#2e2611; --sel:#1b2a3b; --code:#161a1f;
+    --m-get:#5cc584; --m-post:#e8a34c; --m-put:#4c9be8; --m-patch:#b48cf0; --m-delete:#f2766b; --m-other:#9aa4af;
+    --j-key:#7cb8f2; --j-str:#7fd49b; --j-num:#e8b74c; --j-lit:#c4a2f5;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
+  .mono, textarea.code, pre { font-family:ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size:12.5px; }
+  input, select, textarea, button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; min-width:0; }
+  textarea { resize:vertical; }
+  button { cursor:pointer; background:var(--panel); white-space:nowrap; }
+  button:hover:not(:disabled) { border-color:var(--muted); }
+  button:disabled { opacity:.5; cursor:default; }
+  button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:600; }
+  button.danger { color:var(--fail); }
+  button.link { border:none; background:none; color:var(--accent); padding:2px 4px; }
+  button.icon { padding:2px 7px; font-size:12px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .pass { color:var(--pass); } .fail { color:var(--fail); } .warn { color:var(--warn); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1 1 auto; }
+  .hidden { display:none !important; }
+
+  header.top { display:flex; gap:10px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; background:var(--panel); }
+  header.top h1 { font-size:15px; margin:0 8px 0 0; white-space:nowrap; }
+  header.top .spacer { flex:1; }
+  #envSel { max-width:min(460px, calc(100vw - 32px)); text-overflow:ellipsis; }
+  header.top label.row { max-width:100%; }
+  .layout { display:grid; grid-template-columns:minmax(260px, 330px) minmax(0, 1fr); height:calc(100vh - 51px); }
+  @media (max-width: 900px) { .layout { grid-template-columns:1fr; height:auto; } aside.side { max-height:45vh; border-right:none; border-bottom:1px solid var(--line); } }
+
+  aside.side { border-right:1px solid var(--line); overflow:auto; padding:8px 0; }
+  .side .search { margin:0 10px 8px; width:calc(100% - 20px); }
+  .coll { margin-bottom:6px; }
+  .coll-h, .fold-h, .req { display:flex; align-items:center; gap:6px; padding:3px 10px; cursor:pointer; user-select:none; }
+  .coll-h { font-weight:600; }
+  .coll-h:hover, .fold-h:hover, .req:hover { background:var(--panel); }
+  .req.sel { background:var(--sel); }
+  .caret { width:12px; display:inline-block; color:var(--muted); font-size:10px; flex:none; }
+  .label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meth { font:600 10.5px/1 ui-monospace, Consolas, monospace; width:40px; flex:none; text-align:left; }
+  .m-GET { color:var(--m-get); } .m-POST { color:var(--m-post); } .m-PUT { color:var(--m-put); } .m-PATCH { color:var(--m-patch); } .m-DELETE { color:var(--m-delete); }
+  .m-HEAD, .m-OPTIONS { color:var(--m-other); }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; background:transparent; }
+  .dot.ok { background:var(--pass); } .dot.bad { background:var(--fail); }
+  .mod { color:var(--warn); font-size:11px; flex:none; }
+  .run-btn { visibility:hidden; }
+  .coll-h:hover .run-btn, .fold-h:hover .run-btn, .run-btn:focus { visibility:visible; }
+  @media (hover:none) { .run-btn { visibility:visible; } }
+
+  main.content { display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); padding:0 12px; flex-wrap:wrap; }
+  .tabs button { border:none; background:none; border-bottom:2px solid transparent; border-radius:0; padding:8px 10px; color:var(--muted); }
+  .tabs button.on { color:var(--fg); border-bottom-color:var(--accent); font-weight:600; }
+  .tabs .count { font-size:11px; color:var(--muted); margin-left:3px; }
+  .view { overflow:auto; flex:1; min-height:0; }
+  .pad { padding:12px 16px; }
+
+  .crumbs { color:var(--muted); font-size:12px; }
+  .req-title { font-size:15px; font-weight:600; margin:2px 0 8px; }
+  .urlbar { display:flex; gap:6px; }
+  .urlbar select { flex:none; font-weight:600; }
+  .urlbar input { flex:1; font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+  .resolved { margin:6px 0 0; font-size:12px; color:var(--muted); word-break:break-all; }
+  .chip { display:inline-block; padding:0 6px; border-radius:10px; background:var(--panel2); font-size:11.5px; margin:2px 4px 0 0; }
+  .chip.unres { background:var(--warn-bg); color:var(--warn); }
+  .sub { margin-top:10px; border:1px solid var(--line); border-radius:8px; }
+  .sub .tabs { padding:0 6px; }
+  .sub-body { padding:10px; }
+  textarea.code { width:100%; min-height:220px; tab-size:2; white-space:pre; overflow:auto; background:var(--code); }
+  textarea.code.short { min-height:140px; }
+  table.kv { width:100%; border-collapse:collapse; }
+  table.kv th { text-align:left; font-weight:600; font-size:12px; color:var(--muted); padding:4px 6px; border-bottom:1px solid var(--line); }
+  table.kv td { padding:3px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  table.kv td input[type=text], table.kv td input[type=password], table.kv td select { width:100%; }
+  table.kv td.chk, table.kv th.chk { width:28px; text-align:center; }
+  table.kv td.act { width:36px; text-align:right; }
+  table.kv tr.disabled input[type=text] { opacity:.55; }
+  .notice { border:1px solid var(--line); border-left:4px solid var(--warn); background:var(--warn-bg); padding:8px 10px; border-radius:6px; margin:8px 0; font-size:13px; }
+  .notice.err { border-left-color:var(--fail); background:var(--fail-bg); }
+  .notice.info { border-left-color:var(--accent); background:var(--panel); }
+  details.inh { margin:8px 0; } details.inh summary { cursor:pointer; color:var(--muted); font-size:12.5px; }
+  details.inh pre { background:var(--code); padding:8px; border-radius:6px; overflow:auto; max-height:240px; margin:6px 0 0; }
+
+  .resp { margin-top:14px; border:1px solid var(--line); border-radius:8px; }
+  .resp-h { display:flex; gap:14px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .status { font-weight:700; }
+  .s2 { color:var(--pass); } .s3 { color:var(--accent); } .s4, .s5, .serr { color:var(--fail); }
+  pre.body { margin:0; padding:10px; background:var(--code); overflow:auto; max-height:60vh; white-space:pre-wrap; word-break:break-word; border-radius:0 0 8px 8px; }
+  .jk { color:var(--j-key); } .js { color:var(--j-str); } .jn { color:var(--j-num); } .jl { color:var(--j-lit); }
+  ul.tests { list-style:none; margin:0; padding:8px 10px; }
+  ul.tests li { padding:4px 0; border-bottom:1px solid var(--line); display:flex; gap:8px; align-items:flex-start; }
+  ul.tests li:last-child { border-bottom:none; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; flex:none; }
+  .badge.ok { background:var(--pass-bg); color:var(--pass); } .badge.bad { background:var(--fail-bg); color:var(--fail); } .badge.skip { background:var(--panel2); color:var(--muted); }
+  .err-text { color:var(--fail); font-size:12.5px; word-break:break-word; }
+
+  .runner-cfg { display:grid; grid-template-columns:minmax(0, 1fr) minmax(240px, 320px); gap:14px; }
+  @media (max-width: 1100px) { .runner-cfg { grid-template-columns:1fr; } }
+  .box { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .box h3 { font-size:13px; margin:0 0 8px; }
+  .sel-list { max-height:280px; overflow:auto; }
+  .sel-list label { display:flex; gap:6px; align-items:center; padding:2px 0; }
+  .sel-list .grp { font-size:12px; color:var(--muted); margin-top:6px; font-weight:600; }
+  .progress { height:6px; background:var(--panel2); border-radius:3px; overflow:hidden; margin:10px 0 6px; }
+  .progress > div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  .progress.bad > div { background:var(--fail); }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-width:92px; }
+  .stat b { display:block; font-size:18px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  .result { border:1px solid var(--line); border-radius:8px; margin:6px 0; }
+  .result-h { display:flex; gap:8px; align-items:center; padding:6px 10px; cursor:pointer; flex-wrap:wrap; }
+  .result-h .label { flex:1 1 220px; }
+  .result-body { border-top:1px solid var(--line); }
+  .group-title { margin:14px 0 4px; font-size:12.5px; color:var(--muted); font-weight:600; }
+  .env-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  h2.sec { font-size:14px; margin:18px 0 6px; }
+  .toast { position:fixed; bottom:16px; right:16px; background:var(--fg); color:var(--bg); padding:8px 12px; border-radius:6px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:min(420px, calc(100vw - 32px)); }
+  .toast.on { opacity:.95; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>SWIFT Screening · API Tester</h1>
+  <label class="row small" title="Active environment: its variables fill {{placeholders}}">Environment
+    <select id="envSel" aria-label="Active environment"></select>
+  </label>
+  <button id="envEdit" class="icon" title="Edit environment variables">Edit</button>
+  <span id="baseChip" class="chip mono" title="Resolved {{baseUrl}}"></span>
+  <span class="spacer"></span>
+  <button id="importColl" title="Load a Postman v2.1 collection (.json) from your computer">Import collection</button>
+  <button id="importEnv" title="Load a Postman environment (.json) from your computer">Import environment</button>
+  <a href="/docs" target="_blank" rel="noopener">API docs</a>
+  <a href="/ui" target="_blank" rel="noopener">Alert queue</a>
+  <input id="fileColl" type="file" accept=".json,application/json" class="hidden">
+  <input id="fileEnv" type="file" accept=".json,application/json" class="hidden">
+  <input id="fileBody" type="file" class="hidden">
+</header>
+<div class="layout">
+  <aside class="side" aria-label="Collections">
+    <input id="search" class="search" type="search" placeholder="Filter requests" aria-label="Filter requests">
+    <div id="tree"><p class="muted pad">Loading collections…</p></div>
+  </aside>
+  <main class="content">
+    <nav class="tabs" id="mainTabs" role="tablist">
+      <button data-view="request" class="on">Request</button>
+      <button data-view="runner">Runner</button>
+      <button data-view="vars">Environments &amp; variables</button>
+    </nav>
+    <section id="view-request" class="view"><div class="pad" id="reqPane"></div></section>
+    <section id="view-runner" class="view hidden"><div class="pad" id="runPane"></div></section>
+    <section id="view-vars" class="view hidden"><div class="pad" id="varPane"></div></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/tester/engine.js"></script>
+<script>
+"use strict";
+const E = window.PostmanEngine;
+const STORE_KEY = "swiftTester.v1";
+const $ = (id) => document.getElementById(id);
+
+// ----------------------------------------------------------------- DOM helper (no innerHTML of data)
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else if (k === "checked") el.checked = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = (v) => JSON.parse(JSON.stringify(v));
+let toastTimer;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 2600);
+}
+// Two-step confirmation on the button itself (no blocking browser dialogs).
+function confirmClick(btn, label, fn) {
+  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.orig; fn(); return; }
+  btn.dataset.orig = btn.textContent; btn.dataset.armed = "1"; btn.textContent = label || "Click again to confirm";
+  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.orig; } }, 3000);
+}
+function download(name, obj) {
+  const blob = new Blob([typeof obj === "string" ? obj : JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const fmtBytes = (n) => (n == null ? "" : n < 1024 ? n + " B" : (n / 1024).toFixed(1) + " KB");
+
+// ----------------------------------------------------------------- state + persistence
+const state = {
+  collections: [],          // {key, name, source, file, data, nodes, folders, vars, open:Set}
+  environments: [],         // {id, name, source, file, values, original}
+  activeEnv: null,
+  globals: {},
+  overrides: {},            // collKey -> nodeId -> model
+  results: {},              // collKey -> nodeId -> last result
+  sel: null,                // {ck, id}
+  view: "request",
+  reqTab: "params",
+  respTab: "body",
+  pretty: true,
+  runner: null,             // runner config/results
+  notices: [],
+};
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+let saveTimer, savePending = false, storageCleared = false;
+function save() {
+  clearTimeout(saveTimer); savePending = true;
+  saveTimer = setTimeout(saveNow, 250);
+}
+// Flush pending edits when the tab is hidden or closed (the debounce would otherwise drop them).
+addEventListener("pagehide", () => saveNow());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+function saveNow() {
+  clearTimeout(saveTimer);
+  if (!savePending || storageCleared) return;
+  savePending = false;
+  {
+    const data = {
+      envs: Object.fromEntries(state.environments.map((e) => [e.id, { name: e.name, values: e.values, source: e.source }])),
+      activeEnv: state.activeEnv,
+      globals: state.globals,
+      overrides: state.overrides,
+      collVars: Object.fromEntries(state.collections.map((c) => [c.key, c.vars])),
+      imported: state.collections.filter((c) => c.source === "file").map((c) => ({ key: c.key, data: c.data })),
+      sel: state.sel, reqTab: state.reqTab, open: Object.fromEntries(state.collections.map((c) => [c.key, [...c.open]])),
+    };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) {
+      try { data.imported = []; localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e2) { /* storage unavailable */ }
+    }
+  }
+}
+
+const activeEnv = () => state.environments.find((e) => e.id === state.activeEnv) || null;
+const collByKey = (k) => state.collections.find((c) => c.key === k);
+const nodeOf = (ck, id) => { const c = collByKey(ck); return c ? c.nodes.find((n) => n.id === id) : null; };
+const scopeFor = (c) => E.newScope({ environment: activeEnv() ? activeEnv().values : [], collection: c.vars, globals: state.globals });
+function modelFor(c, node) {
+  const o = (state.overrides[c.key] || {})[node.id];
+  return o || E.modelFromItem(node.item);
+}
+function editableModel(c, node) {
+  state.overrides[c.key] = state.overrides[c.key] || {};
+  if (!state.overrides[c.key][node.id]) state.overrides[c.key][node.id] = E.modelFromItem(node.item);
+  return state.overrides[c.key][node.id];
+}
+const isModified = (c, node) => {
+  const o = (state.overrides[c.key] || {})[node.id];
+  return !!o && !E.deepEqual(o, E.modelFromItem(node.item));
+};
+
+function addCollection(data, source, file, keyHint) {
+  if (!data || !data.info || !Array.isArray(data.item)) throw new Error("not a Postman v2.1 collection (needs info and item)");
+  const key = keyHint || (source === "server" ? "srv:" + file : "file:" + (data.info._postman_id || data.info.name || file));
+  const { nodes, folders } = E.index(data);
+  const initialVars = Object.fromEntries((data.variable || []).map((v) => [v.key, v.value == null ? "" : String(v.value)]));
+  const savedVars = (saved.collVars || {})[key];
+  const savedOpen = (saved.open || {})[key];
+  const c = { key, name: data.info.name || file, source, file, data, nodes, folders, initialVars,
+    vars: savedVars ? { ...initialVars, ...savedVars } : { ...initialVars },
+    open: new Set(savedOpen || []) };
+  const i = state.collections.findIndex((x) => x.key === key);
+  if (i >= 0) state.collections[i] = c; else state.collections.push(c);
+  return c;
+}
+
+function sameOrigin(url) { try { return new URL(url, location.href).origin === location.origin; } catch (e) { return false; } }
+// The API sends no CORS headers: calls only work against this page's own origin.
+function fixOrigin(e) {
+  const b = e.values.find((v) => v.key === "baseUrl");
+  if (b && b.value && !sameOrigin(b.value) && /^https?:/.test(location.protocol)) {
+    state.notices.push(`Environment “${e.name}”: baseUrl was ${b.value}; set to this page's origin ${location.origin} (browsers block calls to other origins). Change it under Environments & variables.`);
+    b.value = location.origin;
+  }
+}
+function addEnvironment(env, source) {
+  const id = (source === "server" ? "srv:" : "usr:") + (env.id || env.name || Date.now());
+  const original = clone(env.values || []);
+  const prev = (saved.envs || {})[id];
+  let values = prev ? clone(prev.values) : clone(original);
+  const e = { id, name: (prev && prev.name) || env.name || "Environment", source, file: env.file, values, original };
+  if (!prev && source === "server") fixOrigin(e);
+  const i = state.environments.findIndex((x) => x.id === id);
+  if (i >= 0) state.environments[i] = e; else state.environments.push(e);
+  return e;
+}
+
+// ----------------------------------------------------------------- boot
+async function boot() {
+  let cat = { collections: [], environments: [], errors: [], available: false };
+  try {
+    const r = await fetch("/tester/catalog", { cache: "no-store" });
+    if (r.ok) cat = await r.json(); else state.notices.push("Could not load the collection catalog: HTTP " + r.status);
+  } catch (e) { state.notices.push("Could not load the collection catalog: " + e.message); }
+  (cat.errors || []).forEach((m) => state.notices.push("Skipped " + m));
+  if (!cat.available) state.notices.push("No postman/ folder on the server (set SWIFT_SCREENING_POSTMAN_DIR). Import a collection and an environment from your computer instead.");
+  for (const env of cat.environments || []) addEnvironment(env, "server");
+  for (const [id, env] of Object.entries(saved.envs || {})) {
+    if (id.startsWith("usr:")) {
+      const e = { id, name: env.name, source: "user", values: env.values, original: null };
+      state.environments.push(e);
+    }
+  }
+  await Promise.all((cat.collections || []).map(async (c) => {
+    try {
+      const r = await fetch("/tester/collections/" + encodeURIComponent(c.id), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      addCollection(await r.json(), "server", c.file);
+    } catch (e) { state.notices.push(`Collection ${c.file}: ${e.message}`); }
+  }));
+  // Keep the catalog order (Phase 1 before Phase 2).
+  const order = (cat.collections || []).map((c) => "srv:" + c.file);
+  state.collections.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  for (const imp of saved.imported || []) { try { addCollection(imp.data, "file", "", imp.key); } catch (e) { /* ignore broken */ } }
+  state.globals = saved.globals || {};
+  state.overrides = saved.overrides || {};
+  // Drop stored copies that equal the collection's request (opened but never edited).
+  for (const c of state.collections) {
+    const o = state.overrides[c.key] || {};
+    for (const id of Object.keys(o)) { const n = c.nodes.find((x) => x.id === id); if (!n || E.deepEqual(o[id], E.modelFromItem(n.item))) delete o[id]; }
+  }
+  state.reqTab = saved.reqTab || "params";
+  state.activeEnv = state.environments.some((e) => e.id === saved.activeEnv) ? saved.activeEnv : (state.environments[0] || {}).id || null;
+  if (saved.sel && nodeOf(saved.sel.ck, saved.sel.id)) state.sel = saved.sel;
+  else if (state.collections[0] && state.collections[0].nodes[0]) state.sel = { ck: state.collections[0].key, id: state.collections[0].nodes[0].id };
+  if (state.sel) openPathTo(state.sel);
+  renderEnvSelect(); renderTree(); renderRequest(); save();
+}
+
+// ----------------------------------------------------------------- header / environment select
+function renderEnvSelect() {
+  const sel = clear($("envSel"));
+  sel.append(h("option", { value: "" , text: "No environment" }));
+  state.environments.forEach((e) => sel.append(h("option", { value: e.id, text: e.name + (e.file ? "  (" + e.file + ")" : e.source === "user" ? "  (local)" : "") })));
+  sel.value = state.activeEnv || "";
+  const env = activeEnv();
+  const b = env && env.values.find((v) => v.key === "baseUrl" && v.enabled !== false);
+  $("baseChip").textContent = b ? b.value : "baseUrl not set";
+  $("baseChip").classList.toggle("unres", !b);
+}
+$("envSel").addEventListener("change", (ev) => { state.activeEnv = ev.target.value || null; renderEnvSelect(); refreshAfterVars(); save(); });
+$("envEdit").addEventListener("click", () => showView("vars"));
+
+// ----------------------------------------------------------------- sidebar tree
+function openPathTo(sel) {
+  const c = collByKey(sel.ck); if (!c) return;
+  c.open.add("root");
+  const parts = sel.id.split(".");
+  for (let i = 1; i < parts.length; i++) c.open.add(parts.slice(0, i).join("."));
+}
+function nodeStatus(ck, id) {
+  const r = (state.results[ck] || {})[id];
+  if (!r) return "";
+  return r.error || r.tests.some((t) => !t.passed && !t.skipped) ? "bad" : "ok";
+}
+function renderTree() {
+  const tree = clear($("tree"));
+  const q = $("search").value.trim().toLowerCase();
+  if (!state.collections.length) { tree.append(h("p", { class: "muted pad", text: "No collections loaded. Use “Import collection”." })); return; }
+  for (const c of state.collections) {
+    const open = q || c.open.has("root");
+    const block = h("div", { class: "coll" });
+    block.append(h("div", { class: "coll-h", title: c.name, onclick: () => { toggle(c, "root"); } },
+      h("span", { class: "caret", text: open ? "▼" : "▶" }),
+      h("span", { class: "label", text: c.name }),
+      h("button", { class: "icon run-btn", title: "Run the whole collection", onclick: (ev) => { ev.stopPropagation(); openRunner(c.key, null); } }, "▶ Run"),
+      c.source === "file" ? h("button", { class: "icon run-btn danger", title: "Remove imported collection", onclick: (ev) => { ev.stopPropagation(); confirmClick(ev.currentTarget, "Remove?", () => removeCollection(c)); } }, "✕") : null));
+    if (open) block.append(renderItems(c, c.data.item, "", 1, q));
+    tree.append(block);
+  }
+}
+function matches(it, q) {
+  if (!q) return true;
+  if (Array.isArray(it.item)) return it.name.toLowerCase().includes(q) || it.item.some((x) => matches(x, q));
+  const r = it.request || {};
+  return it.name.toLowerCase().includes(q) || E.urlRaw(r.url).toLowerCase().includes(q) || String(r.method || "").toLowerCase() === q;
+}
+function renderItems(c, items, prefix, depth, q) {
+  const frag = document.createDocumentFragment();
+  items.forEach((it, i) => {
+    const id = prefix + i;
+    if (!matches(it, q)) return;
+    const indent = { style: `padding-left:${10 + depth * 14}px` };
+    if (Array.isArray(it.item)) {
+      const open = q || c.open.has(id);
+      frag.append(h("div", { class: "fold-h", ...indent, title: it.name, onclick: () => toggle(c, id) },
+        h("span", { class: "caret", text: open ? "▼" : "▶" }),
+        h("span", { class: "label", text: it.name }),
+        h("button", { class: "icon run-btn", title: "Run this folder", onclick: (ev) => { ev.stopPropagation(); openRunner(c.key, id); } }, "▶")));
+      if (open) frag.append(renderItems(c, it.item, id + ".", depth + 1, q));
+    } else {
+      const node = c.nodes.find((n) => n.id === id);
+      const m = modelFor(c, node).method;
+      const st = nodeStatus(c.key, id);
+      const sel = state.sel && state.sel.ck === c.key && state.sel.id === id;
+      frag.append(h("div", { class: "req" + (sel ? " sel" : ""), ...indent, title: it.name, role: "button", tabindex: "0",
+          onclick: () => select(c.key, id), onkeydown: (ev) => { if (ev.key === "Enter") select(c.key, id); } },
+        h("span", { class: "meth m-" + m, text: m === "DELETE" ? "DEL" : m }),
+        h("span", { class: "label", text: it.name }),
+        isModified(c, node) ? h("span", { class: "mod", title: "Edited (not the collection's original)", text: "●" }) : null,
+        h("span", { class: "dot " + st, title: st === "ok" ? "Last run: all tests passed" : st === "bad" ? "Last run: failures" : "" })));
+    }
+  });
+  return frag;
+}
+function toggle(c, id) { if (c.open.has(id)) c.open.delete(id); else c.open.add(id); renderTree(); save(); }
+$("search").addEventListener("input", renderTree);
+function select(ck, id) {
+  state.sel = { ck, id }; openPathTo(state.sel);
+  showView("request"); renderTree(); save();
+}
+function removeCollection(c) {
+  state.collections = state.collections.filter((x) => x !== c);
+  delete state.overrides[c.key]; delete state.results[c.key];
+  if (state.sel && state.sel.ck === c.key) state.sel = null;
+  renderTree(); renderRequest(); save();
+}
+
+// ----------------------------------------------------------------- views
+function showView(v) {
+  state.view = v;
+  document.querySelectorAll("#mainTabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  ["request", "runner", "vars"].forEach((x) => $("view-" + x).classList.toggle("hidden", x !== v));
+  if (v === "runner") renderRunner();
+  if (v === "vars") renderVars();
+  if (v === "request") renderRequest();
+}
+document.querySelectorAll("#mainTabs button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+
+// ----------------------------------------------------------------- request editor
+let reqRefs = {};
+function renderRequest() {
+  const pane = clear($("reqPane"));
+  state.notices.forEach((n, i) => pane.append(h("div", { class: "notice" }, n, " ", h("button", { class: "link", onclick: () => { state.notices.splice(i, 1); renderRequest(); } }, "Dismiss"))));
+  if (!state.sel) { pane.append(h("p", { class: "muted", text: "Pick a request on the left." })); return; }
+  const c = collByKey(state.sel.ck), node = nodeOf(state.sel.ck, state.sel.id);
+  if (!c || !node) { pane.append(h("p", { class: "muted", text: "Pick a request on the left." })); return; }
+  const model = modelFor(c, node);
+  const edit = () => editableModel(c, node);
+  reqRefs = { c, node };
+
+  const method = h("select", { "aria-label": "HTTP method", class: "m-" + model.method, onchange: (ev) => { edit().method = ev.target.value; ev.target.className = "m-" + ev.target.value; changed(); } },
+    ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map((m) => h("option", { value: m, text: m })));
+  method.value = model.method;
+  const url = h("input", { type: "text", value: model.url, "aria-label": "Request URL", spellcheck: "false",
+    oninput: (ev) => { edit().url = ev.target.value; changed(); if (state.reqTab === "params") renderSubTab(); } });
+  const send = h("button", { class: "primary", id: "sendBtn", onclick: () => sendCurrent() }, "Send");
+  const reset = reqRefs.reset = h("button", { title: "Discard your edits and restore the collection's request", disabled: !isModified(c, node),
+    onclick: (ev) => confirmClick(ev.currentTarget, "Reset edits?", () => { delete (state.overrides[c.key] || {})[node.id]; save(); renderTree(); renderRequest(); toast("Restored the original request"); }) }, "Reset");
+  const curl = h("button", { title: "Copy the resolved request as a cURL command", onclick: () => copy(E.toCurl(E.buildRequest(modelFor(c, node), scopeFor(c), node.auth)), "cURL copied") }, "Copy cURL");
+
+  pane.append(
+    h("div", { class: "crumbs", text: [c.name, ...node.path].join(" / ") }),
+    h("div", { class: "row" }, h("div", { class: "req-title grow", text: node.name }), reset, curl),
+    h("div", { class: "urlbar" }, method, url, send),
+    reqRefs.resolved = h("div", { class: "resolved" }),
+  );
+  const subTabs = [["params", "Params"], ["auth", "Authorization"], ["headers", "Headers"], ["body", "Body"], ["pre", "Pre-request"], ["tests", "Tests"], ["docs", "Docs"]];
+  const tabBar = h("nav", { class: "tabs" });
+  subTabs.forEach(([k, label]) => tabBar.append(h("button", { "data-k": k, class: state.reqTab === k ? "on" : "", onclick: () => { state.reqTab = k; save(); tabBar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === k)); renderSubTab(); } },
+    label, h("span", { class: "count", "data-count": k }))));
+  reqRefs.sub = h("div", { class: "sub-body" });
+  reqRefs.tabBar = tabBar; reqRefs.url = url;
+  pane.append(h("div", { class: "sub" }, tabBar, reqRefs.sub));
+  reqRefs.resp = h("div", { class: "resp", id: "respBox" });
+  pane.append(reqRefs.resp);
+  renderSubTab(); updateResolved(); updateCounts(); renderResponse();
+}
+function changed() {
+  save(); updateResolved(); updateCounts();
+  const { c, node } = reqRefs;
+  const mod = isModified(c, node);
+  if (reqRefs.reset && !reqRefs.reset.dataset.armed) reqRefs.reset.disabled = !mod;
+  clearTimeout(changed.t); changed.t = setTimeout(renderTree, 300);
+}
+function updateCounts() {
+  const { c, node } = reqRefs; if (!c) return;
+  const m = modelFor(c, node);
+  const set = (k, v) => { const el = reqRefs.tabBar.querySelector(`[data-count="${k}"]`); if (el) el.textContent = v ? (typeof v === "number" ? `(${v})` : v) : ""; };
+  set("params", parseQuery(m.url).length);
+  set("headers", m.headers.filter((x) => x.enabled !== false && x.key).length);
+  set("body", m.body.mode === "none" ? "" : m.body.mode);
+  set("pre", m.prerequest.trim() ? "✓" : "");
+  set("tests", m.tests.trim() ? "✓" : "");
+}
+function updateResolved() {
+  const { c, node } = reqRefs; if (!c) return;
+  const m = modelFor(c, node);
+  const scope = scopeFor(c);
+  const built = E.buildRequest(m, scope, node.auth);
+  const el = clear(reqRefs.resolved);
+  el.append(h("span", { class: "mono", text: built.method + " " + built.url }));
+  const used = new Set([m.url, ...m.headers.map((x) => x.key + x.value), m.body.raw || "", JSON.stringify(m.auth.type === "inherit" ? node.auth || {} : m.auth)].flatMap(E.variablesIn));
+  if (used.size) {
+    const row = h("div");
+    used.forEach((name) => {
+      const val = E.resolve("{{" + name + "}}", scope);
+      const unresolved = val === "{{" + name + "}}";
+      const secret = activeEnv() && activeEnv().values.some((v) => v.key === name && v.type === "secret");
+      row.append(h("span", { class: "chip mono" + (unresolved ? " unres" : ""), title: unresolved ? "Not defined in the environment or collection variables" : val },
+        name + " = " + (unresolved ? "unresolved" : secret ? "••••••" : val.length > 40 ? val.slice(0, 40) + "…" : val || "(empty)")));
+    });
+    el.append(row);
+  }
+  if (built.url && !sameOrigin(built.url)) el.append(h("div", { class: "warn", text: "This URL is on another origin than the page; the browser will block it (the API does not send CORS headers). Point baseUrl at " + location.origin + "." }));
+}
+function copy(text, msg) {
+  const done = () => toast(msg || "Copied");
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, done) {
+  const t = h("textarea", { style: "position:fixed;left:-9999px" }); t.value = text; document.body.append(t); t.select();
+  try { document.execCommand("copy"); done(); } catch (e) { toast("Copy failed"); } t.remove();
+}
+
+// query string <-> param table (values kept raw so {{vars}} survive)
+function parseQuery(url) {
+  const i = url.indexOf("?"); if (i < 0) return [];
+  const hashAt = url.indexOf("#", i);
+  const qs = url.slice(i + 1, hashAt < 0 ? undefined : hashAt);
+  return qs ? qs.split("&").map((p) => { const j = p.indexOf("="); return j < 0 ? { key: p, value: "", enabled: true } : { key: p.slice(0, j), value: p.slice(j + 1), enabled: true }; }) : [];
+}
+function withQuery(url, rows) {
+  const i = url.indexOf("?"); const base = i < 0 ? url : url.slice(0, i);
+  const q = rows.filter((r) => r.enabled !== false && r.key).map((r) => r.key + (r.value !== "" ? "=" + r.value : "")).join("&");
+  return base + (q ? "?" + q : "");
+}
+
+// generic key/value editor
+function kvTable(rows, onChange, opts = {}) {
+  const table = h("table", { class: "kv" });
+  const draw = () => {
+    clear(table);
+    table.append(h("tr", {}, h("th", { class: "chk", title: "Enabled" }, ""), h("th", { text: opts.keyLabel || "Key" }), h("th", { text: opts.valueLabel || "Value" }), opts.typeCol ? h("th", { text: "Type", style: "width:110px" }) : null, h("th", { class: "act" })));
+    rows.forEach((r, i) => {
+      const secret = opts.typeCol && r.type === "secret";
+      const valInput = h("input", { type: secret && !r._show ? "password" : "text", value: r.value == null ? "" : r.value, spellcheck: "false", "aria-label": "Value of " + r.key, class: "mono",
+        oninput: (ev) => { r.value = ev.target.value; onChange(); } });
+      const tr = h("tr", { class: r.enabled === false ? "disabled" : "" },
+        h("td", { class: "chk" }, h("input", { type: "checkbox", checked: r.enabled !== false, "aria-label": "Enable " + r.key, onchange: (ev) => { r.enabled = ev.target.checked; tr.className = r.enabled ? "" : "disabled"; onChange(); } })),
+        h("td", {}, h("input", { type: "text", value: r.key, spellcheck: "false", "aria-label": "Key", class: "mono", oninput: (ev) => { r.key = ev.target.value; onChange(); } })),
+        h("td", {}, secret ? h("div", { class: "row", style: "flex-wrap:nowrap" }, valInput, h("button", { class: "icon", title: "Show / hide", onclick: () => { r._show = !r._show; valInput.type = r._show ? "text" : "password"; } }, "👁")) : valInput),
+        opts.typeCol ? h("td", {}, (() => { const s = h("select", { "aria-label": "Type", onchange: (ev) => { r.type = ev.target.value; onChange(); draw(); } }, h("option", { value: "default", text: "default" }), h("option", { value: "secret", text: "secret" })); s.value = r.type === "secret" ? "secret" : "default"; return s; })()) : null,
+        h("td", { class: "act" }, h("button", { class: "icon danger", title: "Remove", "aria-label": "Remove " + r.key, onclick: () => { rows.splice(i, 1); onChange(); draw(); } }, "✕")));
+      table.append(tr);
+    });
+    table.append(h("tr", {}, h("td", {}), h("td", { colspan: opts.typeCol ? 4 : 3 }, h("button", { class: "link", onclick: () => { rows.push({ key: "", value: "", enabled: true, ...(opts.typeCol ? { type: "default" } : {}) }); onChange(); draw(); const keys = table.querySelectorAll('input[aria-label="Key"]'); if (keys.length) keys[keys.length - 1].focus(); } }, "+ Add row"))));
+  };
+  draw();
+  return table;
+}
+
+function authDescribe(auth) {
+  if (!auth) return "No auth";
+  const p = (kind) => Object.fromEntries((auth[kind] || []).map((x) => [x.key, x.value]));
+  if (auth.type === "apikey") { const a = p("apikey"); return `API key: header ${a.key || "X-API-Key"} = ${a.value || ""}`; }
+  if (auth.type === "bearer") return `Bearer token: ${p("bearer").token || ""}`;
+  if (auth.type === "basic") return `Basic auth: ${p("basic").username || ""}`;
+  if (auth.type === "noauth") return "No auth";
+  return auth.type + " (not supported here)";
+}
+function authField(auth, kind, key) {
+  auth[kind] = Array.isArray(auth[kind]) ? auth[kind] : [];
+  let e = auth[kind].find((x) => x.key === key);
+  if (!e) { e = { key, value: "", type: "string" }; auth[kind].push(e); }
+  return e;
+}
+
+function renderSubTab() {
+  const { c, node } = reqRefs; const sub = clear(reqRefs.sub);
+  const model = modelFor(c, node); const edit = () => editableModel(c, node);
+  const k = state.reqTab;
+  if (k === "params") {
+    const rows = parseQuery(model.url);
+    sub.append(h("p", { class: "muted small", text: "Query parameters (kept in sync with the URL)." }));
+    sub.append(kvTable(rows, () => { const m = edit(); m.url = withQuery(m.url, rows); reqRefs.url.value = m.url; changed(); }));
+  } else if (k === "auth") {
+    const m = model; const type = m.auth ? m.auth.type : "inherit";
+    const sel = h("select", { "aria-label": "Auth type", onchange: (ev) => { const mm = edit(); mm.auth = { type: ev.target.value }; changed(); renderSubTab(); } },
+      [["inherit", "Inherit auth from parent"], ["noauth", "No auth"], ["apikey", "API key"], ["bearer", "Bearer token"], ["basic", "Basic auth"]].map(([v, l]) => h("option", { value: v, text: l })));
+    sel.value = ["inherit", "noauth", "apikey", "bearer", "basic"].includes(type) ? type : "inherit";
+    sub.append(h("div", { class: "row" }, h("label", { class: "row" }, "Type ", sel)));
+    const field = (label, kind, key, def, ph) => {
+      const mm = model; const cur = (Array.isArray(mm.auth[kind]) ? mm.auth[kind] : []).find((x) => x.key === key);
+      return h("label", { class: "row", style: "margin-top:8px" }, h("span", { style: "width:90px", text: label }),
+        key === "in" ? (() => { const s = h("select", { onchange: (ev) => { authField(edit().auth, kind, key).value = ev.target.value; changed(); } }, h("option", { value: "header", text: "Header" }), h("option", { value: "query", text: "Query params" })); s.value = (cur && cur.value) || def; return s; })()
+          : h("input", { type: "text", class: "mono grow", value: cur ? cur.value : def, placeholder: ph || "", spellcheck: "false", oninput: (ev) => { authField(edit().auth, kind, key).value = ev.target.value; changed(); } }));
+    };
+    if (type === "inherit") sub.append(h("p", { class: "muted", text: "Uses the folder/collection auth → " + authDescribe(node.auth) }));
+    else if (type === "noauth") sub.append(h("p", { class: "muted", text: "This request is sent without authentication." }));
+    else if (type === "apikey") sub.append(field("Key", "apikey", "key", "X-API-Key"), field("Value", "apikey", "value", "", "{{apiKey}}"), field("Add to", "apikey", "in", "header"));
+    else if (type === "bearer") sub.append(field("Token", "bearer", "token", "", "{{apiKey}}"));
+    else if (type === "basic") sub.append(field("Username", "basic", "username", ""), field("Password", "basic", "password", ""));
+    sub.append(h("p", { class: "muted small", text: "Tip: use {{apiKey}} / {{aiApiKey}} from the environment. demo tenant = apiKey, demo-ai tenant = aiApiKey." }));
+  } else if (k === "headers") {
+    sub.append(kvTable(edit().headers, () => changed()));
+    const built = E.buildRequest(model, scopeFor(c), node.auth);
+    const auto = built.headers.filter(([hk]) => !model.headers.some((x) => x.enabled !== false && x.key.toLowerCase() === hk.toLowerCase()));
+    if (auto.length) sub.append(h("p", { class: "muted small" }, "Added automatically: ", auto.map(([hk]) => hk).join(", "), " (from Authorization / Body settings)."));
+  } else if (k === "body") {
+    const m = edit();
+    const modes = h("div", { class: "row" });
+    [["none", "none"], ["raw", "raw"], ["urlencoded", "x-www-form-urlencoded"]].forEach(([v, l]) => modes.append(h("label", { class: "row" }, h("input", { type: "radio", name: "bmode", value: v, checked: m.body.mode === v, onchange: () => { m.body.mode = v; changed(); renderSubTab(); } }), l)));
+    sub.append(modes);
+    if (m.body.mode === "raw") {
+      const ctHeader = m.headers.find((x) => x.enabled !== false && x.key.toLowerCase() === "content-type");
+      const lang = h("select", { "aria-label": "Body language", onchange: (ev) => { m.body.language = ev.target.value; changed(); } },
+        [["", "(by Content-Type header)"], ["text", "Text"], ["json", "JSON"], ["xml", "XML"], ["html", "HTML"], ["javascript", "JavaScript"]].map(([v, l]) => h("option", { value: v, text: l })));
+      lang.value = m.body.language || "";
+      const ta = h("textarea", { class: "code", spellcheck: "false", "aria-label": "Request body", oninput: (ev) => { m.body.raw = ev.target.value; changed(); },
+        onkeydown: (ev) => { if (ev.key === "Tab" && !ev.shiftKey) { ev.preventDefault(); const t = ev.target, s = t.selectionStart; t.setRangeText("  ", s, t.selectionEnd, "end"); m.body.raw = t.value; changed(); } } });
+      ta.value = m.body.raw;
+      const beautify = h("button", { onclick: () => {
+        const raw = m.body.raw; const type = (ctHeader ? ctHeader.value : "") + " " + (m.body.language || "");
+        try {
+          if (/json/i.test(type) || /^\s*[{[]/.test(raw)) m.body.raw = JSON.stringify(JSON.parse(raw), null, 2);
+          else if (/xml/i.test(type) || /^\s*</.test(raw)) m.body.raw = prettyXml(raw);
+          else { toast("Nothing to beautify for this content type"); return; }
+          ta.value = m.body.raw; changed();
+        } catch (e) { toast("Cannot beautify: " + e.message); }
+      } }, "Beautify");
+      const fromFile = h("button", { title: "Replace the body with a file's content (e.g. an MT or MX message)", onclick: () => { $("fileBody").onchange = async (ev) => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; m.body.raw = await f.text(); ta.value = m.body.raw; changed(); toast("Loaded " + f.name); }; $("fileBody").click(); } }, "Load from file");
+      sub.append(h("div", { class: "row", style: "margin:8px 0" }, h("span", { class: "small muted", text: "Content-Type: " + (ctHeader ? ctHeader.value + " (header)" : "set by language") }), h("span", { class: "grow" }), lang, beautify, fromFile));
+      sub.append(ta);
+      sub.append(h("p", { class: "muted small", text: "{{variables}} in the body are resolved when sending. MT messages keep their exact line endings unless you edit them." }));
+    } else if (m.body.mode === "urlencoded") {
+      sub.append(kvTable(m.body.urlencoded, () => changed()));
+    } else sub.append(h("p", { class: "muted", text: "This request has no body." }));
+  } else if (k === "pre" || k === "tests") {
+    const listen = k === "pre" ? "prerequest" : "test";
+    const inherited = node.scripts.filter((e) => e.listen === listen).map((e) => (Array.isArray(e.script.exec) ? e.script.exec.join("\n") : e.script.exec)).filter((s) => s.trim());
+    if (inherited.length) sub.append(h("details", { class: "inh" }, h("summary", { text: `Collection / folder ${k === "pre" ? "pre-request" : "test"} script (runs first, read-only here)` }), h("pre", { text: inherited.join("\n\n") })));
+    const field = k === "pre" ? "prerequest" : "tests";
+    const ta = h("textarea", { class: "code", spellcheck: "false", "aria-label": k === "pre" ? "Pre-request script" : "Test script", placeholder: k === "pre" ? "// runs before the request, e.g. pm.collectionVariables.set('x', '1')" : "pm.test('200', () => pm.response.to.have.status(200));",
+      oninput: (ev) => { edit()[field] = ev.target.value; changed(); },
+      onkeydown: (ev) => { if (ev.key === "Tab" && !ev.shiftKey) { ev.preventDefault(); const t = ev.target, s = t.selectionStart; t.setRangeText("  ", s, t.selectionEnd, "end"); edit()[field] = t.value; changed(); } } });
+    ta.value = model[field];
+    sub.append(ta);
+    sub.append(h("p", { class: "muted small" }, "Postman script API: pm.test, pm.expect (chai style), pm.response (json, text, code, headers, to.have.status), pm.environment / pm.collectionVariables / pm.globals / pm.variables, pm.execution.setNextRequest, pm.sendRequest, console.log."));
+  } else if (k === "docs") {
+    sub.append(model.description ? h("pre", { style: "white-space:pre-wrap;margin:0", text: model.description }) : h("p", { class: "muted", text: "No description. The request name states the expected outcome; the Tests tab holds the exact checks." }));
+  }
+}
+function prettyXml(xml) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("invalid XML");
+  const lines = []; const decl = (xml.match(/^\s*<\?xml[^>]*\?>/) || [""])[0].trim();
+  if (decl) lines.push(decl);
+  const ser = new XMLSerializer();
+  const walk = (n, d) => {
+    const pad = "  ".repeat(d);
+    if (n.nodeType === 3) { const t = n.nodeValue.trim(); if (t) lines.push(pad + esc(t)); return; }
+    if (n.nodeType !== 1) { lines.push(pad + ser.serializeToString(n)); return; }
+    const attrs = [...n.attributes].map((a) => ` ${a.name}="${esc(a.value)}"`).join("");
+    const kids = [...n.childNodes].filter((x) => !(x.nodeType === 3 && !x.nodeValue.trim()));
+    if (!kids.length) lines.push(`${pad}<${n.nodeName}${attrs}/>`);
+    else if (kids.length === 1 && kids[0].nodeType === 3) lines.push(`${pad}<${n.nodeName}${attrs}>${esc(kids[0].nodeValue.trim())}</${n.nodeName}>`);
+    else { lines.push(`${pad}<${n.nodeName}${attrs}>`); kids.forEach((x) => walk(x, d + 1)); lines.push(`${pad}</${n.nodeName}>`); }
+  };
+  [...doc.childNodes].forEach((n) => walk(n, 0));
+  return lines.join("\n");
+}
+
+// ----------------------------------------------------------------- sending + response
+let sending = null;
+async function sendCurrent() {
+  const { c, node } = reqRefs; if (!c || sending) return;
+  const btn = $("sendBtn");
+  const ctrl = new AbortController(); sending = ctrl;
+  btn.textContent = "Cancel"; btn.classList.remove("primary");
+  btn.onclick = () => ctrl.abort();
+  const box = clear(reqRefs.resp); box.append(h("div", { class: "resp-h muted", text: "Sending…" }));
+  try {
+    const r = await E.execute(node, { model: modelFor(c, node), scope: scopeFor(c), signal: ctrl.signal });
+    if (typeof r.next === "string" || r.next === null) r.note = "setNextRequest(" + JSON.stringify(r.next) + ") only applies in the Runner.";
+    state.results[c.key] = state.results[c.key] || {}; state.results[c.key][node.id] = r;
+  } catch (e) {
+    if (e.name !== "AbortError") toast("Error: " + e.message); else toast("Request cancelled");
+  } finally {
+    sending = null; save();
+    btn.textContent = "Send"; btn.classList.add("primary"); btn.onclick = null;
+    if (reqRefs.node === node && document.body.contains(btn)) { renderResponse(); updateResolved(); } else if (state.view === "request") renderRequest();
+    renderTree(); renderEnvSelect();
+  }
+}
+document.addEventListener("keydown", (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter" && state.view === "request") { ev.preventDefault(); sendCurrent(); } });
+
+function statusClass(r) { return r.error ? "serr" : "s" + String(r.response.status)[0]; }
+function renderResponse() {
+  const { c, node } = reqRefs; const box = clear(reqRefs.resp);
+  const r = (state.results[c.key] || {})[node.id];
+  if (!r) { box.append(h("div", { class: "resp-h muted" }, "Response appears here. Press Send (Ctrl+Enter) or run the collection.")); return; }
+  box.append(resultView(r, true));
+}
+function resultView(r, full) {
+  const wrap = h("div");
+  const tests = r.tests.filter((t) => !t.skipped);
+  const passed = tests.filter((t) => t.passed).length;
+  const head = h("div", { class: "resp-h" },
+    r.error ? h("span", { class: "status serr", text: "Error" }) : h("span", { class: "status " + statusClass(r), text: r.response.status + " " + (r.response.statusText || "") }),
+    r.response ? h("span", { class: "muted small", text: r.response.time + " ms" }) : null,
+    r.response ? h("span", { class: "muted small", text: fmtBytes(r.response.size) }) : null,
+    tests.length ? h("span", { class: passed === tests.length ? "pass small" : "fail small", text: `Tests ${passed}/${tests.length}` }) : h("span", { class: "muted small", text: "No tests" }),
+    r.polls ? h("span", { class: "muted small", text: `polled ${r.polls}×` }) : null,
+    h("span", { class: "muted small", text: new Date(r.started).toLocaleTimeString() }));
+  wrap.append(head);
+  if (r.error) wrap.append(h("div", { class: "notice err", style: "margin:8px 10px" }, r.error, sameOrigin(r.request.url) ? "" : " — the URL is on another origin; set baseUrl to " + location.origin + "."));
+  if (r.note) wrap.append(h("div", { class: "notice info", style: "margin:8px 10px", text: r.note }));
+  const tabs = [["body", "Body"], ["headers", "Headers"], ["tests", `Test results (${passed}/${tests.length})`], ["console", `Console${r.logs.length ? " (" + r.logs.length + ")" : ""}`], ["request", "Request sent"]];
+  const bar = h("nav", { class: "tabs" }); const body = h("div");
+  let cur = full ? state.respTab : "tests";
+  const draw = () => {
+    bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.k === cur));
+    clear(body);
+    if (cur === "body") {
+      if (!r.response) { body.append(h("p", { class: "muted pad", text: "No response." })); return; }
+      const ct = (r.response.headers.find(([k]) => k.toLowerCase() === "content-type") || [, ""])[1];
+      const tools = h("div", { class: "row", style: "padding:6px 10px" },
+        h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.pretty, onchange: (ev) => { state.pretty = ev.target.checked; draw(); } }), "Pretty"),
+        h("span", { class: "muted small", text: ct }), h("span", { class: "grow" }),
+        h("button", { class: "icon", onclick: () => copy(r.response.text, "Response copied") }, "Copy"));
+      body.append(tools, prettyBody(r.response.text, ct));
+    } else if (cur === "headers") {
+      const t = h("table", { class: "kv" }, h("tr", {}, h("th", { text: "Header" }), h("th", { text: "Value" })));
+      (r.response ? r.response.headers : []).forEach(([k, v]) => t.append(h("tr", {}, h("td", { class: "mono", text: k }), h("td", { class: "mono", text: v }))));
+      body.append(h("div", { style: "padding:6px 10px" }, t));
+    } else if (cur === "tests") {
+      if (!r.tests.length) { body.append(h("p", { class: "muted pad", text: "This request has no tests." })); return; }
+      const ul = h("ul", { class: "tests" });
+      r.tests.forEach((t) => ul.append(h("li", {}, h("span", { class: "badge " + (t.skipped ? "skip" : t.passed ? "ok" : "bad"), text: t.skipped ? "SKIP" : t.passed ? "PASS" : "FAIL" }),
+        h("div", {}, h("div", { text: t.name }), t.error && !t.passed && !t.skipped ? h("div", { class: "err-text mono", text: t.error }) : null))));
+      body.append(ul);
+    } else if (cur === "console") {
+      if (!r.logs.length) { body.append(h("p", { class: "muted pad", text: "Nothing logged. console.log(...) in scripts shows here." })); return; }
+      body.append(h("pre", { class: "body", text: r.logs.map((l) => (l.level === "log" ? "" : l.level.toUpperCase() + ": ") + l.text).join("\n") }));
+    } else if (cur === "request") {
+      const q = r.request;
+      const lines = [q.method + " " + q.url, ...q.headers.map(([k, v]) => k + ": " + v)];
+      body.append(h("div", { class: "row", style: "padding:6px 10px" }, h("span", { class: "muted small", text: "Auth: " + q.auth }), h("span", { class: "grow" }), h("button", { class: "icon", onclick: () => copy(E.toCurl(q), "cURL copied") }, "Copy as cURL")));
+      body.append(h("pre", { class: "body", text: lines.join("\n") + (q.body !== undefined ? "\n\n" + q.body : "") }));
+    }
+  };
+  tabs.forEach(([k, l]) => bar.append(h("button", { "data-k": k, onclick: () => { cur = k; if (full) state.respTab = k; draw(); } }, l)));
+  wrap.append(bar, body); draw();
+  return wrap;
+}
+function prettyBody(text, ct) {
+  const pre = h("pre", { class: "body" });
+  if (state.pretty && (/json/i.test(ct) || /^\s*[{[]/.test(text))) {
+    try { pre.innerHTML = highlightJson(JSON.stringify(JSON.parse(text), null, 2)); return pre; } catch (e) { /* not JSON */ }
+  }
+  if (state.pretty && /xml/i.test(ct)) { try { pre.textContent = prettyXml(text); return pre; } catch (e) { /* raw */ } }
+  pre.textContent = text;
+  return pre;
+}
+function highlightJson(s) {
+  return esc(s).replace(/(&quot;(?:\\.|(?!&quot;).)*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+    (m, str, colon, lit, num) => str ? (colon ? `<span class="jk">${str}</span>${colon}` : `<span class="js">${str}</span>`) : lit ? `<span class="jl">${lit}</span>` : `<span class="jn">${num}</span>`);
+}
+
+// ----------------------------------------------------------------- runner
+function openRunner(ck, folderId) {
+  const c = collByKey(ck); if (!c) return;
+  const prev = state.runner && !state.runner.running ? state.runner : null;
+  state.runner = {
+    target: ck === "*" ? "*" : ck, folderId, delayMs: prev ? prev.delayMs : 0, stopOnFailure: prev ? prev.stopOnFailure : false,
+    resetVars: prev ? prev.resetVars : true, excluded: new Set(), results: [], running: false, filter: "all", summary: null,
+  };
+  showView("runner");
+}
+function runnerNodes(cfg) {
+  const cols = cfg.target === "*" ? state.collections : [collByKey(cfg.target)].filter(Boolean);
+  return cols.flatMap((c) => c.nodes.filter((n) => !cfg.folderId || n.id === cfg.folderId || n.id.startsWith(cfg.folderId + ".")).map((n) => ({ c, n })));
+}
+function renderRunner() {
+  const pane = clear($("runPane"));
+  if (!state.runner) {
+    if (!state.collections.length) { pane.append(h("p", { class: "muted", text: "No collections loaded." })); return; }
+    state.runner = { target: "*", folderId: null, delayMs: 0, stopOnFailure: false, resetVars: true, excluded: new Set(), results: [], running: false, filter: "all", summary: null };
+  }
+  const cfg = state.runner;
+  const targetSel = h("select", { "aria-label": "What to run", disabled: cfg.running, onchange: (ev) => { const [ck, fid] = ev.target.value.split("|"); cfg.target = ck; cfg.folderId = fid || null; cfg.excluded = new Set(); renderRunner(); } },
+    h("option", { value: "*|", text: "All collections" }),
+    state.collections.flatMap((c) => [h("option", { value: c.key + "|", text: c.name }), ...c.folders.map((f) => h("option", { value: c.key + "|" + f.id, text: "    " + c.name + " / " + [...f.path, f.name].join(" / ") }))]));
+  targetSel.value = cfg.target + "|" + (cfg.folderId || "");
+  if (targetSel.selectedIndex < 0) targetSel.value = "*|";
+  const list = runnerNodes(cfg);
+  const env = activeEnv();
+  pane.append(h("div", { class: "row" }, h("strong", { text: "Collection runner" }), targetSel,
+    h("span", { class: "muted small", text: `${list.length - list.filter((x) => cfg.excluded.has(x.c.key + "#" + x.n.id)).length} of ${list.length} requests · environment: ${env ? env.name : "none"}` })));
+
+  const sel = h("div", { class: "sel-list" });
+  let lastGroup = "";
+  list.forEach(({ c, n }) => {
+    const g = c.name + (n.path.length ? " / " + n.path.join(" / ") : "");
+    if (g !== lastGroup) { sel.append(h("div", { class: "grp", text: g })); lastGroup = g; }
+    const key = c.key + "#" + n.id;
+    const m = modelFor(c, n).method;
+    sel.append(h("label", {}, h("input", { type: "checkbox", disabled: cfg.running, checked: !cfg.excluded.has(key), onchange: (ev) => { if (ev.target.checked) cfg.excluded.delete(key); else cfg.excluded.add(key); renderRunner(); } }),
+      h("span", { class: "meth m-" + m, text: m === "DELETE" ? "DEL" : m }), h("span", { class: "label", text: n.name }), isModified(c, n) ? h("span", { class: "mod", title: "Edited", text: "●" }) : null));
+  });
+  const opts = h("div", {},
+    h("label", { class: "row", style: "margin-bottom:6px" }, "Delay between requests (ms) ", h("input", { type: "number", min: "0", max: "60000", step: "100", value: cfg.delayMs, style: "width:90px", disabled: cfg.running, oninput: (ev) => (cfg.delayMs = Math.max(0, Math.min(60000, Number(ev.target.value) || 0))) })),
+    h("label", { class: "row", style: "margin-bottom:6px" }, h("input", { type: "checkbox", checked: cfg.stopOnFailure, disabled: cfg.running, onchange: (ev) => (cfg.stopOnFailure = ev.target.checked) }), "Stop on first failure"),
+    h("label", { class: "row", style: "margin-bottom:6px", title: "Like a fresh newman run. Untick to keep values set by earlier requests (ids saved by scripts)." }, h("input", { type: "checkbox", checked: cfg.resetVars, disabled: cfg.running, onchange: (ev) => (cfg.resetVars = ev.target.checked) }), "Reset collection variables before the run"),
+    h("p", { class: "muted small", text: "Requests run in order with your edits, the active environment and each request's test scripts. Polling requests (setNextRequest to themselves) repeat until done." }));
+  const runBtn = h("button", { class: "primary", disabled: cfg.running || !list.length, onclick: () => startRun() }, cfg.running ? "Running…" : "▶ Run");
+  const stopBtn = h("button", { class: "danger", disabled: !cfg.running, onclick: () => cfg.ctrl && cfg.ctrl.abort() }, "Stop");
+  pane.append(h("div", { class: "runner-cfg", style: "margin-top:10px" },
+    h("div", { class: "box" }, h("div", { class: "row", style: "margin-bottom:6px" }, h("h3", { class: "grow", style: "margin:0", text: "Requests" }),
+      h("button", { class: "link", disabled: cfg.running, onclick: () => { cfg.excluded = new Set(); renderRunner(); } }, "Select all"),
+      h("button", { class: "link", disabled: cfg.running, onclick: () => { list.forEach(({ c, n }) => cfg.excluded.add(c.key + "#" + n.id)); renderRunner(); } }, "Select none")), sel),
+    h("div", { class: "box" }, h("h3", { text: "Run options" }), opts, h("div", { class: "row" }, runBtn, stopBtn))));
+
+  cfg.ui = {};
+  const prog = h("div", { class: "progress" + (cfg.summary && cfg.summary.failed ? " bad" : "") }, cfg.ui.bar = h("div"));
+  cfg.ui.status = h("div", { class: "small muted" });
+  cfg.ui.stats = h("div", { class: "stats" });
+  cfg.ui.list = h("div");
+  const filt = h("div", { class: "row" }, h("span", { class: "small muted", text: "Show" }),
+    ...[["all", "All"], ["failed", "Failed only"]].map(([v, l]) => h("label", { class: "row small" }, h("input", { type: "radio", name: "rfilter", checked: cfg.filter === v, onchange: () => { cfg.filter = v; drawRunResults(); } }), l)),
+    h("span", { class: "grow" }),
+    h("button", { disabled: !cfg.results.length, onclick: () => exportRun() }, "Export results (JSON)"));
+  pane.append(prog, cfg.ui.status, cfg.ui.stats, filt, cfg.ui.list);
+  drawRunProgress(); drawRunResults();
+}
+function drawRunProgress() {
+  const cfg = state.runner; if (!cfg || !cfg.ui || !cfg.ui.bar) return;
+  const total = cfg.total || 0;
+  cfg.ui.bar.style.width = total ? Math.round((cfg.results.length / total) * 100) + "%" : "0";
+  cfg.ui.bar.parentElement.classList.toggle("bad", cfg.results.some((r) => r.error || r.tests.some((t) => !t.passed && !t.skipped)));
+  cfg.ui.status.textContent = cfg.statusText || (cfg.results.length ? "" : "Not run yet.");
+  const s = E.summarize(cfg.results);
+  clear(cfg.ui.stats);
+  const stat = (v, l, cls) => h("div", { class: "stat" }, h("b", { class: cls || "", text: String(v) }), h("span", { text: l }));
+  if (cfg.results.length || cfg.running) cfg.ui.stats.append(stat(`${s.requests}${total ? "/" + total : ""}`, "requests"), stat(s.passed, "tests passed", "pass"), stat(s.failed, "tests failed", s.failed ? "fail" : ""), stat(s.requestsFailed, "requests failed", s.requestsFailed ? "fail" : ""), stat(cfg.elapsed != null ? (cfg.elapsed / 1000).toFixed(1) + " s" : "…", "duration"));
+}
+function drawRunResults() {
+  const cfg = state.runner; if (!cfg || !cfg.ui || !cfg.ui.list) return;
+  const list = clear(cfg.ui.list);
+  let lastGroup = "";
+  cfg.results.forEach((r) => {
+    const bad = !!r.error || r.tests.some((t) => !t.passed && !t.skipped);
+    if (cfg.filter === "failed" && !bad) return;
+    const g = r.collName + (r.path.length ? " / " + r.path.join(" / ") : "");
+    if (g !== lastGroup) { list.append(h("div", { class: "group-title", text: g })); lastGroup = g; }
+    const tests = r.tests.filter((t) => !t.skipped); const passed = tests.filter((t) => t.passed).length;
+    const bodyEl = h("div", { class: "result-body hidden" });
+    const row = h("div", { class: "result" },
+      h("div", { class: "result-h", role: "button", tabindex: "0", onclick: () => { if (bodyEl.classList.toggle("hidden") === false && !bodyEl.firstChild) bodyEl.append(resultView(r, false)); }, onkeydown: (ev) => { if (ev.key === "Enter") ev.currentTarget.click(); } },
+        h("span", { class: "badge " + (bad ? "bad" : "ok"), text: bad ? "FAIL" : "PASS" }),
+        h("span", { class: "meth m-" + r.request.method, text: r.request.method === "DELETE" ? "DEL" : r.request.method }),
+        h("span", { class: "label", text: r.name }),
+        r.response ? h("span", { class: "small status " + statusClass(r), text: String(r.response.status) }) : h("span", { class: "small fail", text: "ERR" }),
+        r.response ? h("span", { class: "small muted", text: r.response.time + " ms" }) : null,
+        r.polls ? h("span", { class: "small muted", text: `polled ${r.polls}×` }) : null,
+        h("span", { class: "small " + (passed === tests.length ? "pass" : "fail"), text: `${passed}/${tests.length}` }),
+        h("button", { class: "icon", title: "Open this request in the editor", onclick: (ev) => { ev.stopPropagation(); select(r.ck, r.id); } }, "Open")),
+      bodyEl);
+    if (bad) {
+      const fails = r.tests.filter((t) => !t.passed && !t.skipped);
+      if (r.error || fails.length) bodyEl.classList.remove("hidden"), bodyEl.append(resultView(r, false));
+    }
+    list.append(row);
+  });
+  if (cfg.filter === "failed" && cfg.results.length && !list.firstChild) list.append(h("p", { class: "pass", text: "No failures." }));
+}
+async function startRun() {
+  const cfg = state.runner; if (cfg.running) return;
+  const all = runnerNodes(cfg).filter(({ c, n }) => !cfg.excluded.has(c.key + "#" + n.id));
+  if (!all.length) return;
+  cfg.running = true; cfg.results = []; cfg.total = all.length; cfg.ctrl = new AbortController(); cfg.elapsed = null; cfg.statusText = "Starting…";
+  const t0 = Date.now();
+  renderRunner();
+  // One sequence per collection (setNextRequest names are local to a collection).
+  const groups = [];
+  all.forEach((x) => { const g = groups.find((y) => y.c === x.c); if (g) g.nodes.push(x.n); else groups.push({ c: x.c, nodes: [x.n] }); });
+  const stops = [];
+  try {
+    for (const { c, nodes } of groups) {
+      if (cfg.resetVars) { Object.keys(c.vars).forEach((k) => delete c.vars[k]); Object.assign(c.vars, c.initialVars); }
+      const { stopped } = await E.runSequence(nodes, {
+        scope: scopeFor(c), getModel: (n) => modelFor(c, n), signal: cfg.ctrl.signal, delayMs: cfg.delayMs, stopOnFailure: cfg.stopOnFailure,
+        onStart: (n, poll) => { cfg.statusText = `Running ${cfg.results.length + 1}/${cfg.total}: ${n.name}${poll ? ` (poll ${poll})` : ""}`; drawRunProgress(); },
+        onResult: (r) => {
+          r.ck = c.key; r.collName = c.name; cfg.results.push(r);
+          state.results[c.key] = state.results[c.key] || {}; state.results[c.key][r.id] = r;
+          cfg.elapsed = Date.now() - t0; drawRunProgress(); drawRunResults();
+        },
+      });
+      if (stopped) { stops.push(c.name + ": " + stopped); if (stopped === "aborted" || stopped === "stopped on failure") break; }
+    }
+  } catch (e) { stops.push("error: " + e.message); }
+  cfg.running = false; cfg.elapsed = Date.now() - t0;
+  const s = E.summarize(cfg.results);
+  cfg.summary = s;
+  cfg.statusText = (stops.length ? "Run ended early (" + stops.join("; ") + "). " : "Run complete. ") + `${s.passed} passed, ${s.failed} failed in ${s.requests} requests.`;
+  save(); renderRunner(); renderTree(); renderEnvSelect();
+  toast(s.failed || stops.length ? `Run finished: ${s.failed} failed` : `All ${s.passed} tests passed`);
+}
+function exportRun() {
+  const cfg = state.runner;
+  download("swift-screening-run-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json", {
+    environment: activeEnv() ? activeEnv().name : null, finished: new Date().toISOString(), summary: E.summarize(cfg.results),
+    results: cfg.results.map((r) => ({ collection: r.collName, folder: r.path.join(" / "), name: r.name, method: r.request.method, url: r.request.url, status: r.response ? r.response.status : null, time_ms: r.response ? r.response.time : null, polls: r.polls || 0, error: r.error, tests: r.tests.map((t) => ({ name: t.name, passed: t.passed, error: t.error })) })),
+  });
+}
+
+// ----------------------------------------------------------------- environments & variables
+function refreshAfterVars() { save(); renderEnvSelect(); if (state.view === "request" && reqRefs.c) updateResolved(); }
+function renderVars() {
+  const pane = clear($("varPane"));
+  const env = activeEnv();
+  pane.append(h("h2", { class: "sec", style: "margin-top:0", text: "Environment" }));
+  const pick = h("select", { "aria-label": "Environment to edit", onchange: (ev) => { state.activeEnv = ev.target.value || null; refreshAfterVars(); renderVars(); } },
+    h("option", { value: "", text: "No environment" }), state.environments.map((e) => h("option", { value: e.id, text: e.name + (e.file ? "  (" + e.file + ")" : e.source === "user" ? "  (local)" : "") })));
+  pick.value = state.activeEnv || "";
+  const head = h("div", { class: "env-head" }, pick,
+    h("button", { onclick: () => { const e = { id: "usr:" + Date.now(), name: "New environment", source: "user", values: [{ key: "baseUrl", value: location.origin, enabled: true, type: "default" }, { key: "apiKey", value: "", enabled: true, type: "secret" }, { key: "aiApiKey", value: "", enabled: true, type: "secret" }], original: null }; state.environments.push(e); state.activeEnv = e.id; refreshAfterVars(); renderVars(); } }, "New"),
+    env ? h("button", { onclick: () => { const e = { id: "usr:" + Date.now(), name: env.name + " (copy)", source: "user", values: clone(env.values), original: null }; state.environments.push(e); state.activeEnv = e.id; refreshAfterVars(); renderVars(); } }, "Duplicate") : null,
+    env ? h("button", { onclick: () => download((env.name || "environment").replace(/[^\w.-]+/g, "_") + ".postman_environment.json", { name: env.name, values: env.values.map(({ key, value, type, enabled }) => ({ key, value, type: type || "default", enabled: enabled !== false })), _postman_variable_scope: "environment" }) }, "Export") : null,
+    env && env.source === "server" ? h("button", { title: "Discard your changes and reload the values from " + env.file, onclick: (ev) => confirmClick(ev.currentTarget, "Reset values?", () => { env.values = clone(env.original); fixOrigin(env); refreshAfterVars(); renderVars(); toast("Environment reset to the file's values"); }) }, "Reset to file") : null,
+    env && env.source === "user" ? h("button", { class: "danger", onclick: (ev) => confirmClick(ev.currentTarget, "Delete?", () => { state.environments = state.environments.filter((x) => x !== env); state.activeEnv = (state.environments[0] || {}).id || null; refreshAfterVars(); renderVars(); }) }, "Delete") : null);
+  pane.append(head);
+  if (env) {
+    pane.append(h("label", { class: "row", style: "margin-bottom:8px" }, "Name ", h("input", { type: "text", value: env.name, oninput: (ev) => { env.name = ev.target.value; refreshAfterVars(); } })));
+    if (env.file) pane.append(h("p", { class: "muted small", text: "Loaded from postman/" + env.file + " on the server. Your edits are kept in this browser only." }));
+    const b = env.values.find((v) => v.key === "baseUrl");
+    if (b && b.value && !sameOrigin(b.value)) pane.append(h("div", { class: "notice" }, `baseUrl (${b.value}) is not this page's origin; the browser blocks such calls. `, h("button", { class: "link", onclick: () => { b.value = location.origin; refreshAfterVars(); renderVars(); } }, "Use " + location.origin)));
+    pane.append(kvTable(env.values, refreshAfterVars, { typeCol: true, keyLabel: "Variable", valueLabel: "Current value" }));
+  } else pane.append(h("p", { class: "muted", text: "No environment selected: {{variables}} resolve only from collection variables and globals." }));
+
+  pane.append(h("h2", { class: "sec", text: "Collection variables" }), h("p", { class: "muted small", text: "Set by test scripts during a run (ids of screenings, alerts, jobs). Environment values win over these when both define a name." }));
+  state.collections.forEach((c) => {
+    const rows = Object.entries(c.vars).map(([key, value]) => ({ key, value: value == null ? "" : String(value), enabled: true }));
+    const sync = () => { Object.keys(c.vars).forEach((k) => delete c.vars[k]); rows.filter((r) => r.key && r.enabled !== false).forEach((r) => (c.vars[r.key] = r.value)); refreshAfterVars(); };
+    pane.append(h("div", { class: "row", style: "margin-top:10px" }, h("strong", { class: "grow", text: c.name }),
+      h("button", { onclick: (ev) => confirmClick(ev.currentTarget, "Reset?", () => { Object.keys(c.vars).forEach((k) => delete c.vars[k]); Object.assign(c.vars, c.initialVars); refreshAfterVars(); renderVars(); }) }, "Reset to initial values")));
+    pane.append(kvTable(rows, sync, { keyLabel: "Variable", valueLabel: "Current value" }));
+  });
+
+  pane.append(h("h2", { class: "sec", text: "Globals" }));
+  const grows = Object.entries(state.globals).map(([key, value]) => ({ key, value: String(value), enabled: true }));
+  pane.append(kvTable(grows, () => { state.globals = Object.fromEntries(grows.filter((r) => r.key && r.enabled !== false).map((r) => [r.key, r.value])); refreshAfterVars(); }, { keyLabel: "Variable", valueLabel: "Value" }));
+
+  pane.append(h("h2", { class: "sec", text: "This browser" }));
+  pane.append(h("p", { class: "muted small", text: "Edits to requests, environments and variables are saved in this browser's local storage (including API keys you type). Clear them here." }),
+    h("button", { class: "danger", onclick: (ev) => confirmClick(ev.currentTarget, "Clear all and reload?", () => { storageCleared = true; clearTimeout(saveTimer); try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ } location.reload(); }) }, "Clear saved edits"));
+}
+
+// ----------------------------------------------------------------- imports
+$("importColl").addEventListener("click", () => $("fileColl").click());
+$("importEnv").addEventListener("click", () => $("fileEnv").click());
+$("fileColl").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const c = addCollection(JSON.parse(await f.text()), "file", f.name);
+    c.open.add("root"); renderTree(); save();
+    toast(`Imported “${c.name}” (${c.nodes.length} requests). Its scripts run in this page.`);
+  } catch (e) { toast("Import failed: " + e.message); }
+});
+$("fileEnv").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data.values)) throw new Error("not a Postman environment (needs values)");
+    const values = data.values.filter((v) => v && typeof v.key === "string").map((v) => ({ key: v.key, value: v.value == null ? "" : String(v.value), type: v.type || "default", enabled: v.enabled !== false }));
+    const e = { id: "usr:" + Date.now(), name: data.name || f.name, source: "user", values, original: null };
+    state.environments.push(e); state.activeEnv = e.id; refreshAfterVars();
+    if (state.view === "vars") renderVars();
+    toast(`Imported environment “${e.name}” (${values.length} variables)`);
+  } catch (e) { toast("Import failed: " + e.message); }
+});
+
+boot();
+</script>
+</body>
+</html>

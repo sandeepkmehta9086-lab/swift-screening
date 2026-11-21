@@ -1,0 +1,97 @@
+{
+ "version": "precision-scorer-v1",
+ "features": [
+  "det_score",
+  "m_exact",
+  "m_exact_id",
+  "m_transliteration",
+  "m_reordered",
+  "m_partial_tokens",
+  "m_initials",
+  "m_truncated",
+  "m_concatenation",
+  "m_semantic",
+  "s_free_text_window",
+  "s_free_text_rule",
+  "s_llm",
+  "coverage",
+  "query_extra",
+  "distinctive",
+  "alias",
+  "weak_alias",
+  "list_pep",
+  "list_internal",
+  "party_type_agree",
+  "country_agree",
+  "dob_agree",
+  "structured_party"
+ ],
+ "weights": [
+  0.359068,
+  0.206735,
+  0.0,
+  0.017795,
+  0.166154,
+  -0.641108,
+  0.191011,
+  -0.045102,
+  0.382146,
+  0.0,
+  0.194125,
+  1.622061,
+  0.0,
+  0.65683,
+  -0.150577,
+  0.453023,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  1.646878,
+  1.531738,
+  5.289385,
+  0.189553
+ ],
+ "bias": 0.20566,
+ "calibration": [
+  [
+   0.277467,
+   0.0
+  ],
+  [
+   0.703555,
+   0.981461
+  ],
+  [
+   0.831903,
+   0.985149
+  ],
+  [
+   0.999977,
+   1.0
+  ]
+ ],
+ "metadata": {
+  "trained_on": "synthetic watchlist pairs (train split: even entries)",
+  "list_seed": 5,
+  "train_seed": 11,
+  "pairs": 6592,
+  "positives": 5352,
+  "eval_held_out": {
+   "suppress_below": 0.25,
+   "fp_alerts": 976,
+   "fp_alerts_suppressed": 948,
+   "fp_reduction": 0.9713,
+   "must_hit_positives": 5316,
+   "must_hit_lost": 0
+  },
+  "eval_fixture_benchmark": {
+   "suppress_below": 0.25,
+   "fp_alerts": 0,
+   "fp_alerts_suppressed": 0,
+   "fp_reduction": 0.0,
+   "must_hit_positives": 2066,
+   "must_hit_lost": 0
+  }
+ }
+}

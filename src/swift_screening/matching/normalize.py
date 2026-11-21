@@ -168,6 +168,11 @@ HONORIFICS = frozenset(
         "iii",
     }
 )
+# Honorifics that are also common family names ("Ahmed Shaikh", "Ahmad Haji"). As the last word of
+# a name they are kept as a surname in the extra matching form (see normalize_name_variants).
+SURNAME_HONORIFICS = frozenset(
+    {"sheikh", "shaikh", "sheik", "shaykh", "haji", "hajji", "hadji", "hajj", "mullah"}
+)
 # Words that are ordinary in company names: matched, but weighted low so that two generic words
 # ("... General Trading") cannot make a match on their own.
 GENERIC_TERMS = frozenset(
@@ -612,6 +617,26 @@ def _legal_phrase_positions(words: list[Word]) -> set[int]:
 
 @lru_cache(maxsize=200_000)
 def normalize_name(text: str) -> NormalizedName:
+    """Canonical name form; honorifics (Mr, Dr, Sheikh, Haji ...) are dropped (scenario C.8)."""
+    return _normalize_name(text, keep_surname_honorifics=False)
+
+
+@lru_cache(maxsize=200_000)
+def normalize_name_variants(text: str) -> tuple[NormalizedName, ...]:
+    """Every form a name is matched under: the canonical form first, then (only if it differs)
+    a form that keeps honorific words used as surnames ("Elshafee EL SHEIKH").
+
+    Matching takes the best score over the forms on both the list and the query side, so this
+    can only add matches compared with the canonical form alone (recall is monotonic).
+    """
+    base = normalize_name(text)
+    alt = _normalize_name(text, keep_surname_honorifics=True)
+    if alt.is_empty or alt.full_text == base.full_text:
+        return (base,)
+    return (base, alt)
+
+
+def _normalize_name(text: str, *, keep_surname_honorifics: bool) -> NormalizedName:
     # Split "abdulrahman" -> "abd" + "rahman" (but keep "abdullah").
     words: list[Word] = []
     for w, ab, wi in to_ascii_words(text):
@@ -627,10 +652,15 @@ def normalize_name(text: str) -> NormalizedName:
     legal_idx = _legal_phrase_positions(words)
     # Drop honorifics / stop-words first, then collapse letter runs again, so that the output
     # is a fixed point ("B&B R" -> "b b r" would otherwise collapse to "bbr" on a second pass).
+    texts = [w for w, _, _ in words]
     kept = [
         (w, ab, wi, i in legal_idx)
         for i, (w, ab, wi) in enumerate(words)
-        if w not in HONORIFICS and w not in STOPWORDS
+        if (
+            w not in HONORIFICS
+            or (keep_surname_honorifics and _honorific_is_surname(texts, i, whole_name=True))
+        )
+        and w not in STOPWORDS
     ]
     legal_flags = {(w, wi): is_legal for w, _, wi, is_legal in kept}
     words = _collapse_letter_runs([(w, ab, wi) for w, ab, wi, _ in kept])
@@ -661,10 +691,34 @@ def normalize_name(text: str) -> NormalizedName:
     return NormalizedName(original=text, tokens=tokens, legal_form_stripped=stripped)
 
 
+def _honorific_is_surname(texts: list[str], i: int, *, whole_name: bool = False) -> bool:
+    """Whether the honorific at ``texts[i]`` is used as a family name rather than a title.
+
+    "Sheikh Ahmed" is a title, but in "Elshafee EL SHEIKH" or "Abdulaziz Al-Sheikh" the word is
+    the surname. Dropping it there left only the given name to match on (a recall miss found on
+    the live UK Sanctions List). For a whole name (not free text), a surname-type honorific in
+    last position after a real name word is a surname too ("Zakwan Sheikh", "Ahmad Haji").
+    """
+    if i > 0 and texts[i - 1] in ARABIC_PARTICLES:
+        return True
+    if texts[i] not in SURNAME_HONORIFICS or i == 0:
+        return False
+    if whole_name:
+        return i == len(texts) - 1 and any(_is_name_word(w) for w in texts[:i])
+    # Free text: right after a name-like word ("... to Zakwan Sheikh for ...").
+    return _is_name_word(texts[i - 1])
+
+
+def _is_name_word(w: str) -> bool:
+    return w.isalpha() and w not in HONORIFICS and w not in STOPWORDS and w not in ARABIC_PARTICLES
+
+
 def normalize_text_tokens(text: str) -> list[Token]:
     """Tokenise free text (no honorific/legal classification, positions preserved)."""
     out = []
-    for w, ab, wi in to_ascii_words(text):
+    words = list(to_ascii_words(text))
+    texts = [w for w, _, _ in words]
+    for i, (w, ab, wi) in enumerate(words):
         kind = (
             "stop"
             if w in STOPWORDS
@@ -674,7 +728,11 @@ def normalize_text_tokens(text: str) -> list[Token]:
                 else (
                     "legal"
                     if w in LEGAL_FORM_TOKENS
-                    else ("honorific" if w in HONORIFICS else "core")
+                    else (
+                        "honorific"
+                        if w in HONORIFICS and not _honorific_is_surname(texts, i)
+                        else "core"
+                    )
                 )
             )
         )

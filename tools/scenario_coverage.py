@@ -24,6 +24,15 @@ PHASE1 = (
     + [f"H.{i}" for i in range(1, 9)]
     + [f"I.{i}" for i in range(1, 7)]
 )
+PHASE2 = (
+    [f"C.{i}" for i in range(15, 25)]
+    + [f"D.{i}" for i in range(9, 13)]
+    + [f"G.{i}" for i in range(1, 11)]
+    + [f"J.{i}" for i in range(1, 7)]
+    + [f"K.{i}" for i in range(1, 5)]
+)
+# Phase 3 (self-healing and evolution): all of section 5.L and 5.M.
+PHASE3 = [f"L.{i}" for i in range(1, 15)] + [f"M.{i}" for i in range(1, 9)]
 ALSO_COVERED = [
     "C.15",
     "C.16",
@@ -37,10 +46,6 @@ ALSO_COVERED = [
     "D.10",
     "D.11",
     "D.12",
-    "L.1",
-    "L.6",
-    "L.7",
-    "L.8",
     "O.1",
     "O.4",
 ]
@@ -55,6 +60,10 @@ def collect() -> tuple[dict[str, set[str]], set[str]]:
             found[m.group(1)].add(path.relative_to(ROOT).as_posix())
     cases = yaml.safe_load((ROOT / "tests/regression/cases.yaml").read_text(encoding="utf-8"))
     regression = {c["scenario"] for c in cases["cases"]}
+    # Frozen regression *tests* (e.g. Phase 3 fault replays of every case) count as R too.
+    regression |= {
+        sid for sid, files in found.items() if any("tests/regression/" in f for f in files)
+    }
     return found, regression
 
 
@@ -71,16 +80,19 @@ def main() -> int:
         "|---|---|---|---|---|",
     ]
     missing = []
-    for sid in [*PHASE1, *[s for s in ALSO_COVERED if s not in PHASE1]]:
+    extra = [s for s in ALSO_COVERED if s not in PHASE1 and s not in PHASE2 and s not in PHASE3]
+    for sid in [*PHASE1, *PHASE2, *PHASE3, *extra]:
         files = sorted(found.get(sid, set()))
-        phase = "1" if sid in PHASE1 else "1 (early)"
-        if not files:
+        phase = (
+            "1" if sid in PHASE1 else "2" if sid in PHASE2 else "3" if sid in PHASE3 else "early"
+        )
+        if not files and sid in (*PHASE1, *PHASE2, *PHASE3):
             missing.append(sid)
         lines.append(
             f"| {sid} | {phase} | {'<br>'.join(files) or '**MISSING**'} | "
             f"{'R' if sid in regression else ''} | {'B' if sid in BENCHMARK else ''} |"
         )
-    lines += ["", f"Phase 1 scenarios without a test: {', '.join(missing) or 'none'}", ""]
+    lines += ["", f"Phase 1-3 scenarios without a test: {', '.join(missing) or 'none'}", ""]
     out = ROOT / "docs" / "scenarios.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {out}; missing: {missing or 'none'}")

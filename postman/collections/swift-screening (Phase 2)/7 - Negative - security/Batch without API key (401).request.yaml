@@ -1,0 +1,24 @@
+$kind: http-request
+name: Batch without API key (401)
+url: '{{baseUrl}}/v1/screen/batch'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "items": [
+        {
+          "format": "MT",
+          "message": "x"
+        }
+      ]
+    }
+auth:
+  type: noauth
+scripts:
+- type: afterResponse
+  code: pm.test('401', () => pm.response.to.have.status(401));
+  language: text/javascript
+order: 2000

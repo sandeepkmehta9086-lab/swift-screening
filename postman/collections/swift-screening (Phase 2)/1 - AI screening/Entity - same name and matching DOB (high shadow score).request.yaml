@@ -1,0 +1,23 @@
+$kind: http-request
+name: Entity - same name and matching DOB (high shadow score)
+url: '{{baseUrl}}/v1/screen/entity'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Vladimir Sergeyevich Kornilov",
+      "date_of_birth": "1964-09-02",
+      "entity_type": "individual"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('BLOCK', () => pm.expect(r.decision).to.eql('BLOCK'));
+    pm.test('shadow score high', () => pm.expect(r.hits.find(h => h.matched_entry.id === 'FX-0002').shadow_score).to.be.at.least(0.25));
+  language: text/javascript
+order: 8000

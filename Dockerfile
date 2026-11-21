@@ -1,12 +1,19 @@
+# syntax=docker/dockerfile:1
 FROM python:3.12-slim AS base
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+# Long timeout + retries: slow/flaky links to PyPI otherwise fail with ReadTimeoutError.
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 RUN useradd --create-home --uid 10001 app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install ".[postgres]"
+# BuildKit cache mount: downloaded wheels survive failed/repeated builds without bloating the image.
+RUN --mount=type=cache,target=/root/.cache/pip pip install ".[postgres]"
 COPY config ./config
 COPY fixtures ./fixtures
+# Postman collections + environment for the browser API tester at "/"
+# (turn it off in production: SWIFT_SCREENING_API_TESTER=false).
+COPY postman ./postman
 RUN mkdir -p /app/data && chown -R app /app/data
 USER app
 EXPOSE 8080

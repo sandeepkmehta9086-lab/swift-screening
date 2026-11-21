@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import (
     DateTime,
+    Float,
     Integer,
     String,
     Text,
@@ -62,6 +63,81 @@ class AuditRow(Base):
     row_hash: Mapped[str] = mapped_column(String(64), unique=True)
 
 
+class AlertRow(Base):
+    """Phase 2 case management: one alert per REVIEW/BLOCK screening."""
+
+    __tablename__ = "alerts"
+
+    alert_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    screening_id: Mapped[str] = mapped_column(String(64), unique=True)
+    decision: Mapped[str] = mapped_column(String(16))
+    max_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hit_count: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sla_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    disposition: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    analyst_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    approver_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    approver_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class FeedbackRow(Base):
+    """Labelled (input, list entry) pairs from analysts: training data for the scorer."""
+
+    __tablename__ = "feedback"
+
+    feedback_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    screening_id: Mapped[str] = mapped_column(String(64), index=True)
+    hit_id: Mapped[str] = mapped_column(String(32))
+    label: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str] = mapped_column(Text)
+    analyst_id: Mapped[str] = mapped_column(String(128))
+    source: Mapped[str] = mapped_column(String(32))  # feedback_api | disposition
+    pair_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class BatchJobRow(Base):
+    __tablename__ = "batch_jobs"
+
+    job_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(64), index=True)
+    state: Mapped[str] = mapped_column(String(16))  # queued|running|completed|failed
+    total: Mapped[int] = mapped_column(Integer)
+    processed: Mapped[int] = mapped_column(Integer, default=0)
+    webhook_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    webhook_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    webhook_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    webhook_last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BatchItemRow(Base):
+    __tablename__ = "batch_items"
+    __table_args__ = (UniqueConstraint("job_id", "item_index", name="uq_job_item"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job_id: Mapped[str] = mapped_column(String(64), index=True)
+    item_index: Mapped[int] = mapped_column(Integer)
+    ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    screening_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decision: Mapped[str] = mapped_column(String(16))
+    reason_codes: Mapped[str] = mapped_column(Text)  # JSON list
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+def row_dict(row: Any) -> dict[str, Any]:
+    return {c.name: getattr(row, c.name) for c in row.__table__.columns}
+
+
 class AuditHead(Base):
     __tablename__ = "audit_head"
 
@@ -102,10 +178,15 @@ class Database:
         self._lock = threading.Lock()
 
     def create_all(self) -> None:
+        from swift_screening.storage import phase3  # noqa: F401  (registers Phase 3 tables)
+
         Base.metadata.create_all(self.engine)
 
     def ping(self) -> bool:
+        from swift_screening.health.faults import FAULTS
+
         try:
+            FAULTS.check("db")
             with self.engine.connect() as c:
                 c.execute(text("SELECT 1"))
             return True
@@ -114,6 +195,9 @@ class Database:
 
     @contextmanager
     def session(self) -> Iterator[Session]:
+        from swift_screening.health.faults import FAULTS
+
+        FAULTS.check("db")  # chaos tests: inject StorageUnavailable here (no-op in production)
         try:
             with self.Session.begin() as s:
                 yield s
@@ -153,8 +237,10 @@ class Database:
         redacted: bool,
         audit_payload: dict[str, Any],
         created_at: datetime,
+        alert: dict[str, Any] | None = None,
     ) -> bool:
-        """Persist result and its audit row atomically. Returns False on idempotency conflict."""
+        """Persist result, its audit row and (Phase 2) its alert atomically. Returns False on
+        idempotency conflict."""
         from sqlalchemy.exc import IntegrityError
 
         with self._lock:
@@ -176,6 +262,8 @@ class Database:
                     self._append_audit(
                         s, tenant_id, "screening", screening_id, audit_payload, created_at
                     )
+                    if alert is not None:
+                        s.add(AlertRow(**alert))
                 return True
             except IntegrityError:
                 return False
@@ -261,3 +349,150 @@ class Database:
                     row.redacted = 1
                     n += 1
         return n
+
+
+# ---------------------------------------------------------------------- phase 2 persistence
+class Phase2Store:
+    """Alerts, feedback and batch jobs. Every state change of an alert writes an audit row in
+    the same transaction (new event types; the screening audit payload is unchanged)."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # ------------------------------------------------------------------ alerts
+    def list_alerts(
+        self,
+        tenant_id: str,
+        *,
+        statuses: list[str] | None = None,
+        decision: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[dict[str, Any]]:
+        with self.db.session() as s:
+            q = select(AlertRow).where(AlertRow.tenant_id == tenant_id)
+            if statuses:
+                q = q.where(AlertRow.status.in_(statuses))
+            if decision:
+                q = q.where(AlertRow.decision == decision)
+            q = q.order_by(AlertRow.created_at.desc()).limit(limit).offset(offset)
+            return [row_dict(r) for r in s.scalars(q)]
+
+    def get_alert(self, tenant_id: str, alert_id: str) -> dict[str, Any] | None:
+        with self.db.session() as s:
+            row = s.get(AlertRow, alert_id)
+            return row_dict(row) if row is not None and row.tenant_id == tenant_id else None
+
+    def alert_for_screening(self, tenant_id: str, screening_id: str) -> dict[str, Any] | None:
+        with self.db.session() as s:
+            row = s.scalar(select(AlertRow).where(AlertRow.screening_id == screening_id))
+            return row_dict(row) if row is not None and row.tenant_id == tenant_id else None
+
+    def transition_alert(
+        self,
+        tenant_id: str,
+        alert_id: str,
+        *,
+        expect_status: set[str],
+        changes: dict[str, Any],
+        audit_event: str,
+        audit_payload: dict[str, Any],
+        feedback: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any] | None:
+        """Compare-and-set on status. Returns the updated alert, or None if the alert is not
+        in an expected status any more (concurrent change)."""
+        now = datetime.now(UTC)
+        with self.db._lock, self.db.session() as s:
+            q = select(AlertRow).where(AlertRow.alert_id == alert_id)
+            if self.db.is_postgres:
+                q = q.with_for_update()
+            row = s.scalar(q)
+            if row is None or row.tenant_id != tenant_id or row.status not in expect_status:
+                return None
+            for k, v in changes.items():
+                setattr(row, k, v)
+            row.updated_at = now
+            for fb in feedback or []:
+                s.add(FeedbackRow(**fb))
+            s.flush()
+            self.db._append_audit(s, tenant_id, audit_event, alert_id, audit_payload, now)
+            return row_dict(row)
+
+    # ------------------------------------------------------------------ feedback
+    def add_feedback(self, rows: list[dict[str, Any]], audit_payload: dict[str, Any]) -> None:
+        now = datetime.now(UTC)
+        with self.db._lock, self.db.session() as s:
+            for fb in rows:
+                s.add(FeedbackRow(**fb))
+            s.flush()
+            self.db._append_audit(
+                s, rows[0]["tenant_id"], "feedback", rows[0]["screening_id"], audit_payload, now
+            )
+
+    def list_feedback(self, tenant_id: str, *, limit: int = 100) -> list[dict[str, Any]]:
+        with self.db.session() as s:
+            q = (
+                select(FeedbackRow)
+                .where(FeedbackRow.tenant_id == tenant_id)
+                .order_by(FeedbackRow.created_at.desc())
+                .limit(limit)
+            )
+            return [row_dict(r) for r in s.scalars(q)]
+
+    # ------------------------------------------------------------------ batch jobs
+    def create_job(self, row: dict[str, Any]) -> None:
+        with self.db.session() as s:
+            s.add(BatchJobRow(**row))
+
+    def update_job(self, job_id: str, **changes: Any) -> None:
+        with self.db.session() as s:
+            row = s.get(BatchJobRow, job_id)
+            if row is not None:
+                for k, v in changes.items():
+                    setattr(row, k, v)
+
+    def add_job_item(self, job_id: str, item: dict[str, Any], processed: int) -> None:
+        with self.db.session() as s:
+            s.add(BatchItemRow(job_id=job_id, **item))
+            row = s.get(BatchJobRow, job_id)
+            if row is not None:
+                row.processed = processed
+
+    def get_job(self, tenant_id: str, job_id: str) -> dict[str, Any] | None:
+        with self.db.session() as s:
+            row = s.get(BatchJobRow, job_id)
+            return row_dict(row) if row is not None and row.tenant_id == tenant_id else None
+
+    def job_items(self, job_id: str, *, limit: int = 1000, offset: int = 0) -> list[dict[str, Any]]:
+        with self.db.session() as s:
+            q = (
+                select(BatchItemRow)
+                .where(BatchItemRow.job_id == job_id)
+                .order_by(BatchItemRow.item_index)
+                .limit(limit)
+                .offset(offset)
+            )
+            out = []
+            for r in s.scalars(q):
+                d = row_dict(r)
+                d["reason_codes"] = json.loads(d["reason_codes"])
+                d.pop("id", None)
+                d.pop("job_id", None)
+                out.append(d)
+            return out
+
+    def job_counts(self, job_id: str) -> dict[str, int]:
+        from sqlalchemy import func
+
+        with self.db.session() as s:
+            q = (
+                select(BatchItemRow.decision, func.count())
+                .where(BatchItemRow.job_id == job_id)
+                .group_by(BatchItemRow.decision)
+            )
+            return {d: int(n) for d, n in s.execute(q)}
+
+    def unfinished_jobs(self) -> list[str]:
+        with self.db.session() as s:
+            q = select(BatchJobRow.job_id).where(BatchJobRow.state.in_(["queued", "running"]))
+            return list(s.scalars(q))

@@ -34,6 +34,51 @@ tenants:
     name: Demo tenant
     api_key_sha256:
       - 090d1548c9d65f413a1a2c828a0bee3a7ae02d2137caf51e6029e6c3cb1f1fa4  # "demo-key-change-me"
+  # Phase 2 demo: same lists and thresholds as "demo", with the AI layer switched on.
+  # The LLM provider itself is chosen by the deployment (SWIFT_SCREENING_LLM_PROVIDER);
+  # with the default "null" provider, LLM extraction degrades to rules-only and every result
+  # carries LLM_UNAVAILABLE_FREE_TEXT. allow_external stays false: payment data never leaves
+  # the deployment unless a tenant opts in.
+  - tenant_id: demo-ai
+    name: Demo tenant with the Phase 2 AI layer
+    api_key_sha256:
+      - 1f35414db9b2a6167ed1568957cebe3b61ed66f2aadea978589de43853855e56  # "demo-ai-key-change-me"
+    llm:
+      extract: true
+      explain: true
+      allow_external: false
+      timeout_ms: 1500
+      unavailable_action: flag
+    semantic:
+      enabled: true
+      min_similarity: 0.80
+    scorer:
+      mode: shadow        # shown on hits, never changes a decision
+    cases:
+      sla_hours: 24
+    batch:
+      webhook_secret: demo-webhook-secret-change-me
+      webhook_allowed_hosts: [127.0.0.1, localhost]
+      webhook_max_attempts: 3
+      webhook_backoff_s: 0.5
+  # Phase 3 demo: Phase 2 AI layer plus governance (compliance approvers for sensitivity-
+  # lowering proposals, config approvals and model promotions), a quick poison-message alert
+  # and drift thresholds small enough to see on a demo database.
+  - tenant_id: demo-p3
+    name: Demo tenant with Phase 3 self-healing and governance
+    api_key_sha256:
+      - dac922ac088a0d347213f0038316604141e3b73af18478cf8af940b3d228e90e  # "demo-p3-key-change-me"
+    semantic:
+      enabled: true
+    scorer:
+      mode: shadow
+    dlq:
+      alert_after: 2
+    governance:
+      compliance_approvers: [compliance-officer-1, compliance-officer-2]
+      min_support: 3
+    drift:
+      min_volume: 5
   - tenant_id: public
     name: Public sandbox (stateless, bucketed)
     stateless: true

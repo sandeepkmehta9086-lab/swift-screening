@@ -1,0 +1,32 @@
+$kind: http-request
+name: Get job (polls until completed; K.1/K.2 per-item results)
+url: '{{baseUrl}}/v1/jobs/{{jobId}}'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    const n = Number(pm.collectionVariables.get('pollCount') || 0);
+    if (r.state !== 'completed' && n < 30) {
+      pm.collectionVariables.set('pollCount', String(n + 1));
+      setTimeout(() => {}, 500);
+      pm.execution.setNextRequest(pm.info.requestName);
+    } else {
+      pm.test('completed', () => pm.expect(r.state).to.eql('completed'));
+      const byRef = Object.fromEntries(r.items.map(i => [i.ref, i]));
+      pm.test('clean items PASS', () => {
+        pm.expect(byRef['clean-mt'].decision).to.eql('PASS');
+        pm.expect(byRef['clean-mx'].decision).to.eql('PASS');
+      });
+      pm.test('sanctioned entity BLOCK', () => pm.expect(byRef['sanctioned-entity'].decision).to.eql('BLOCK'));
+      pm.test('invalid items REVIEW / PARSE_FAILED, never PASS', () => {
+        ['garbage', 'bad-format'].forEach(k => {
+          pm.expect(byRef[k].decision).to.not.eql('PASS');
+          pm.expect(byRef[k].reason_codes).to.include('PARSE_FAILED');
+        });
+      });
+      pm.test('every item has a screening id', () => r.items.forEach(i => pm.expect(i.screening_id).to.be.a('string')));
+    }
+  language: text/javascript
+order: 2000

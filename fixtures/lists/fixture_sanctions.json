@@ -59,6 +59,8 @@
     {"entry_id": "FX-2002", "entry_type": "vessel", "name": "Maria",
      "programs": ["FIXTURE-PROLIF"]},
     {"entry_id": "FX-0011", "entry_type": "individual", "name": "Kassim Omar Bakhtari",
-     "weak_aliases": ["Omar"], "programs": ["FIXTURE-TERR"]}
+     "weak_aliases": ["Omar"], "programs": ["FIXTURE-TERR"]},
+    {"entry_id": "FX-0012", "entry_type": "individual", "name": "Zakwan Fadil El Sheikh",
+     "programs": ["FIXTURE-TERR"]}
   ]
 }

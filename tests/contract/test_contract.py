@@ -42,3 +42,17 @@ def test_every_phase1_scenario_has_a_test() -> None:
     found, _ = scenario_coverage.collect()
     missing = [s for s in scenario_coverage.PHASE1 if s not in found]
     assert not missing, f"Phase 1 scenarios without tests: {missing}"
+
+
+def test_every_phase2_scenario_has_a_test() -> None:
+    found, _ = scenario_coverage.collect()
+    missing = [s for s in scenario_coverage.PHASE2 if s not in found]
+    assert not missing, f"Phase 2 scenarios without tests: {missing}"
+
+
+def test_every_phase3_scenario_has_a_test() -> None:
+    found, regression = scenario_coverage.collect()
+    missing = [s for s in scenario_coverage.PHASE3 if s not in found]
+    assert not missing, f"Phase 3 scenarios without tests: {missing}"
+    # [R] scenarios of Phase 3 need a frozen regression test
+    assert {"L.2", "L.6", "M.2"} <= regression

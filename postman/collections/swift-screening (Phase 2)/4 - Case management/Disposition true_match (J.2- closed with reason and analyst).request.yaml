@@ -1,0 +1,25 @@
+$kind: http-request
+name: 'Disposition true_match (J.2: closed with reason and analyst)'
+url: '{{baseUrl}}/v1/alerts/{{reviewAlertId}}/disposition'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "disposition": "true_match",
+      "reason": "DOB confirmed: listed person",
+      "analyst_id": "analyst-1"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const a = pm.response.json();
+    pm.test('closed_true_match', () => pm.expect(a.status).to.eql('closed_true_match'));
+    pm.test('reason and analyst stored', () => {
+      pm.expect(a.reason).to.eql('DOB confirmed: listed person');
+      pm.expect(a.analyst_id).to.eql('analyst-1');
+    });
+  language: text/javascript
+order: 12000

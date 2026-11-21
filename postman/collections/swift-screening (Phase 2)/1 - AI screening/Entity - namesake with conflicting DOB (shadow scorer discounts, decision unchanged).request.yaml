@@ -1,0 +1,27 @@
+$kind: http-request
+name: Entity - namesake with conflicting DOB (shadow scorer discounts, decision unchanged)
+url: '{{baseUrl}}/v1/screen/entity'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "name": "Vladimir Sergeyevich Kornilov",
+      "country": "FR",
+      "date_of_birth": "1990-01-01",
+      "entity_type": "individual"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('decision NOT changed by the shadow scorer: BLOCK', () => pm.expect(r.decision).to.eql('BLOCK'));
+    const h = r.hits.find(h => h.matched_entry.id === 'FX-0002');
+    pm.test('shadow score below the would-suppress threshold', () => pm.expect(h.shadow_score).to.be.below(0.25));
+    pm.test('counted as would-suppress', () => pm.expect(r.ai.shadow_would_suppress).to.be.at.least(1));
+    pm.test('scorer mode shadow', () => pm.expect(r.ai.scorer_mode).to.eql('shadow'));
+  language: text/javascript
+order: 7000

@@ -1,0 +1,25 @@
+$kind: http-request
+name: 'MX - translated org name, Latin (C.23/G.6: semantic candidate, REVIEW)'
+url: '{{baseUrl}}/v1/screen/mx'
+method: POST
+headers:
+  Content-Type: application/xml
+body:
+  type: text
+  content: <?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><GrpHdr><MsgId>{{runId}}</MsgId><CreDtTm>2026-11-15T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf></GrpHdr><CdtTrfTxInf><PmtId><InstrId>I0</InstrId><EndToEndId>E2E0</EndToEndId><UETR>00000000-0000-0000-0000-000000000001</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-11-15</IntrBkSttlmDt><ChrgBr>SHAR</ChrgBr><InstgAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></InstgAgt><InstdAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></InstdAgt><Dbtr><Nm>Kabelfa Cheruqua Wilchezen</Nm><PstlAdr><StrtNm>36 Park Avenue</StrtNm><TwnNm>FRANKFURT</TwnNm><Ctry>DE</Ctry></PstlAdr></Dbtr><DbtrAcct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></DbtrAcct><DbtrAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></DbtrAgt><CdtrAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></CdtrAgt><Cdtr><Nm>Zarkhov
+    Promyshlennyy Kholding</Nm><PstlAdr><StrtNm>Main Street</StrtNm><TwnNm>LONDON</TwnNm><Ctry>GB</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('REVIEW, never auto-BLOCK on a semantic candidate', () => pm.expect(r.decision).to.eql('REVIEW'));
+    const h = r.hits.find(h => h.matched_entry.id === 'FX-1001');
+    pm.test('hit on FX-1001 via semantic', () => {
+      pm.expect(h).to.exist;
+      pm.expect(h.candidate_sources).to.include('semantic');
+    });
+    pm.test('ai block present', () => pm.expect(r.ai.semantic_version).to.eql('concept-sparse-v1'));
+    pm.test('shadow score shown', () => pm.expect(h.shadow_score).to.be.a('number'));
+  language: text/javascript
+order: 1000

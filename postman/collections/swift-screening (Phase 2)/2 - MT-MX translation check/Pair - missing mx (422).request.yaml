@@ -1,0 +1,17 @@
+$kind: http-request
+name: Pair - missing mx (422)
+url: '{{baseUrl}}/v1/screen/pair'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "mt": "{1:F01BANKGB2LAXXX0000000000}"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('422', () => pm.response.to.have.status(422));
+  language: text/javascript
+order: 2000

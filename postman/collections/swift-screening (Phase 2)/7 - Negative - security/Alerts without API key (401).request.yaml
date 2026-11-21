@@ -1,0 +1,11 @@
+$kind: http-request
+name: Alerts without API key (401)
+url: '{{baseUrl}}/v1/alerts'
+method: GET
+auth:
+  type: noauth
+scripts:
+- type: afterResponse
+  code: pm.test('401', () => pm.response.to.have.status(401));
+  language: text/javascript
+order: 1000

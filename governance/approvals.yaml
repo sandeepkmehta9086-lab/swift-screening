@@ -1,0 +1,4 @@
+# Compliance approval records for sensitivity-lowering config changes, model and prompt
+# promotions (read by tools/change_gate.py in CI). Changes to this file need governance-group
+# review (CODEOWNERS). The approver must be a compliance approver in the *base* config.
+approvals: []

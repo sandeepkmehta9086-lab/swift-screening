@@ -1,0 +1,25 @@
+$kind: http-request
+name: Get webhook job (retries with backoff, job stays queryable)
+url: '{{baseUrl}}/v1/jobs/{{webhookJobId}}'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    const n = Number(pm.collectionVariables.get('pollCount') || 0);
+    const done = r.webhook_state === 'failed' || r.webhook_state === 'delivered';
+    if (!done && n < 40) {
+      pm.collectionVariables.set('pollCount', String(n + 1));
+      setTimeout(() => {}, 500);
+      pm.execution.setNextRequest(pm.info.requestName);
+    } else {
+      pm.test('job completed', () => pm.expect(r.state).to.eql('completed'));
+      pm.test('webhook failed after all retries', () => {
+        pm.expect(r.webhook_state).to.eql('failed');
+        pm.expect(r.webhook_attempts).to.eql(3);
+      });
+      pm.test('results still available', () => pm.expect(r.items.length).to.eql(1));
+    }
+  language: text/javascript
+order: 4000

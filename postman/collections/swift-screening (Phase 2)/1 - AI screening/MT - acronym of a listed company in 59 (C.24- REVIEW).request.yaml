@@ -1,0 +1,34 @@
+$kind: http-request
+name: 'MT - acronym of a listed company in 59 (C.24: REVIEW)'
+url: '{{baseUrl}}/v1/screen/mt'
+method: POST
+headers:
+  Content-Type: text/plain
+body:
+  type: text
+  content: |-
+    {1:F01BANKGB2LAXXX0000000000}{2:I103DEUTDEFFXXXXN}{3:{108:SYNTH}{121:00000000-0000-0000-0000-000000000007}}{4:
+    :20:{{runId}}
+    :23B:CRED
+    :32A:261115EUR12500,00
+    :50K:/FR1420041010050500013M02606
+    Chedenka Chepilin
+    6 Station Street
+    FRANKFURT DE
+    :52A:BANKGB2LXXX
+    :57A:DEUTDEFFXXX
+    :59:GCGT
+    LONDON GB
+    :71A:SHA
+    -}{5:{CHK:123456789ABC}}
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('REVIEW', () => pm.expect(r.decision).to.eql('REVIEW'));
+    const h = r.hits.find(h => h.matched_entry.id === 'FX-1003');
+    pm.test('candidate FX-1003 (Golden Crescent General Trading FZE)', () => pm.expect(h).to.exist);
+    pm.test('match type acronym', () => pm.expect(h.match_type).to.include('acronym'));
+  language: text/javascript
+order: 3000

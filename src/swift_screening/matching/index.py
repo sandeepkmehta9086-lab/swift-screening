@@ -21,7 +21,7 @@ from itertools import pairwise
 
 from swift_screening.cpm.identifiers import bic8, normalize_bic
 from swift_screening.lists.model import ListSnapshot, WatchlistEntry
-from swift_screening.matching.normalize import NormalizedName, Token, normalize_name
+from swift_screening.matching.normalize import NormalizedName, Token, normalize_name_variants
 
 MAX_CANDIDATES = 400
 
@@ -95,8 +95,12 @@ class WatchlistIndex:
         eidx = len(self.entries)
         self.entries.append(entry)
         seen: set[str] = set()
-        for raw, kind in entry.all_names():
-            norm = normalize_name(raw)
+        names = [
+            (raw, kind, norm)
+            for raw, kind in entry.all_names()
+            for norm in normalize_name_variants(raw)
+        ]
+        for raw, kind, norm in names:
             if norm.is_empty or norm.full_text in seen:
                 continue
             seen.add(norm.full_text)

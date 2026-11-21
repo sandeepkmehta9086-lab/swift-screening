@@ -58,6 +58,15 @@ class ListConnector(ABC):
         )
 
 
+# Largest list source accepted (L.13). The biggest official list (OFAC SDN XML) is ~100 MB;
+# anything far beyond that is more likely a wrong URL or an attack than a list.
+MAX_SOURCE_BYTES = 512 * 1024 * 1024
+
+
+class ListTooLargeError(ListFetchError):
+    """The source exceeds the size cap; the last good snapshot stays current."""
+
+
 def fetch_source(
     location: str,
     *,
@@ -65,12 +74,18 @@ def fetch_source(
     backoff_seconds: float = 2.0,
     timeout: float = 60.0,
     client: httpx.Client | None = None,
+    max_bytes: int = MAX_SOURCE_BYTES,
 ) -> bytes:
-    """Fetch from an http(s) URL (with retry/backoff) or read a local file path."""
+    """Fetch from an http(s) URL (with retry/backoff) or read a local file path.
+
+    Downloads are streamed and stop as soon as ``max_bytes`` is exceeded (bounded memory,
+    L.13); parsing then streams records with ``iter_records``."""
     if not location.startswith(("http://", "https://")):
         path = Path(location)
         if not path.is_file():
             raise ListFetchError(f"source file not found: {location}")
+        if path.stat().st_size > max_bytes:
+            raise ListTooLargeError(f"{location}: {path.stat().st_size} bytes > cap {max_bytes}")
         return path.read_bytes()
     owns_client = client is None
     http = client or httpx.Client(timeout=timeout, follow_redirects=True)
@@ -78,9 +93,19 @@ def fetch_source(
     try:
         for attempt in range(retries):
             try:
-                resp = http.get(location)
-                resp.raise_for_status()
-                return resp.content
+                with http.stream("GET", location) as resp:
+                    resp.raise_for_status()
+                    declared = resp.headers.get("content-length")
+                    if declared and declared.isdigit() and int(declared) > max_bytes:
+                        raise ListTooLargeError(f"{location}: declared {declared} bytes > cap")
+                    chunks: list[bytes] = []
+                    size = 0
+                    for chunk in resp.iter_bytes():
+                        size += len(chunk)
+                        if size > max_bytes:
+                            raise ListTooLargeError(f"{location}: more than {max_bytes} bytes")
+                        chunks.append(chunk)
+                    return b"".join(chunks)
             except httpx.HTTPError as exc:
                 last_error = exc
                 if attempt < retries - 1:

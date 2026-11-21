@@ -1,0 +1,17 @@
+$kind: http-request
+name: Explain result (LLM with evidence guard, template fallback)
+url: '{{baseUrl}}/v1/results/{{explainScreeningId}}/explain'
+method: POST
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('source llm or template', () => pm.expect(r.source).to.be.oneOf(['llm', 'template']));
+    pm.test('explanation cites only evidence', () => pm.expect(r.explanation).to.include('FX-0007'));
+    pm.test('template carries a reason when used', () => {
+      if (r.source === 'template') pm.expect(r.rejected_reason).to.be.a('string');
+      else pm.expect(r.prompt_version).to.eql('explain_hits.v1');
+    });
+  language: text/javascript
+order: 2000

@@ -1,4 +1,4 @@
-.PHONY: install lint type test test-fast perf bench openapi scenarios demo up check e2e corpus
+.PHONY: install lint type test test-fast perf bench openapi scenarios demo up check e2e corpus train-scorer postman phase3 chaos gate
 
 install:
 	uv sync
@@ -32,3 +32,16 @@ e2e:
 	SWIFT_SCREENING_E2E_URL=http://127.0.0.1:$(SWIFT_SCREENING_PORT) uv run pytest tests/e2e -v
 	docker compose exec -T api swift-screening audit verify-chain
 	docker compose down
+train-scorer:
+	uv run python tools/train_scorer.py
+postman:
+	uv run python tools/build_postman_phase2.py
+	uv run python tools/build_postman_phase3.py
+# Phase 3: chaos (L.*), evolution/governance (M.*), API, units, frozen fault replays.
+chaos:
+	uv run pytest tests/chaos -v
+phase3:
+	uv run pytest tests/chaos tests/integration/test_phase3_evolution.py tests/integration/test_phase3_api.py tests/unit/test_phase3_units.py tests/regression/test_regression_phase3.py -q
+# Change-type gates for the current branch (what CI runs on a pull request).
+gate:
+	uv run python tools/change_gate.py --base origin/main

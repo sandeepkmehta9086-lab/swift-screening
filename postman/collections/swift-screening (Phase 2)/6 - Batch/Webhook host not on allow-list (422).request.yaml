@@ -1,0 +1,23 @@
+$kind: http-request
+name: Webhook host not on allow-list (422)
+url: '{{baseUrl}}/v1/screen/batch'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "items": [
+        {
+          "format": "MT",
+          "message": "x"
+        }
+      ],
+      "webhook_url": "https://attacker.example/collect"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('422', () => pm.response.to.have.status(422));
+  language: text/javascript
+order: 5000

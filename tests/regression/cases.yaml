@@ -76,3 +76,9 @@ cases:
   - {id: R-050, scenario: D.10, carrier: mt103_70, value: "FREIGHT MV OCEAN PEARL IMO 9123453", expect_entry: FX-2001, min_decision: BLOCK}
   - {id: R-051, scenario: G.7, carrier: mt103_59, value: "MOHAMED KALID RASHEED", expect_entry: FX-0001, min_decision: REVIEW}
   - {id: R-052, scenario: C.12, carrier: pacs008_cdtr, value: "Al Noor Exchange", expect_entry: FX-1009, min_decision: REVIEW}
+  # Honorific word used as a surname after an Arabic particle ("El Sheikh"): found missed on the
+  # live UK Sanctions List (2026-11-17), where the surname was dropped as a title.
+  - {id: R-053, scenario: C.7, carrier: mt103_59, value: "Z. EL SHEIKH", expect_entry: FX-0012, min_decision: REVIEW}
+  - {id: R-054, scenario: C.8, carrier: mt103_59, value: "ZAKWAN FADIL EL-SHEIKH", expect_entry: FX-0012, min_decision: REVIEW}
+  - {id: R-055, scenario: C.9, carrier: pacs008_cdtr, value: "Zakwan Fadil Al Shaikh", expect_entry: FX-0012, min_decision: REVIEW}
+  - {id: R-056, scenario: C.16, carrier: mt103_70, value: "INVOICE 4471 ZAKWAN EL SHEIKH SERVICES", expect_entry: FX-0012, min_decision: REVIEW}

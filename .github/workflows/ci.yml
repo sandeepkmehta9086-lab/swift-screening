@@ -1,22 +1,45 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"  # nightly model regression run (M.4)
 jobs:
   test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: astral-sh/setup-uv@v5
+        with: {python-version: "3.12"}
+      - uses: open-policy-agent/setup-opa@v2  # OPA parity test (Phase 3, task 7)
+        with: {version: latest}
+      - run: uv sync
+      - name: Lint
+        run: uv run ruff check src tests tools && uv run ruff format --check src tests tools
+      - name: Type check
+        run: uv run mypy src
+      - name: Unit, integration, contract, property, chaos
+        run: uv run pytest --ignore=tests/perf --ignore=tests/regression --cov=swift_screening --cov-fail-under=90
+      - name: Frozen regression gate (recall must stay 100%, incl. Phase 3 fault replays)
+        run: uv run pytest tests/regression -v
+      - name: Change-type gates (config / thresholds / models / rules / prompts approvals)
+        if: github.event_name == 'pull_request'
+        run: uv run python tools/change_gate.py --base origin/${{ github.base_ref }} --plan
+      - name: Performance gate (p95 < 150 ms @ 50k entries)
+        run: uv run pytest tests/perf -m perf -s
+      - name: Security audit of dependencies
+        run: uvx pip-audit
+
+  nightly-models:
+    # M.4: re-run the regression gate on the scorer champion; roll back automatically if it fails.
+    # Point SWIFT_SCREENING_REGISTRY_DIR / DATABASE_URL at the deployment's registry to act on it.
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with: {python-version: "3.12"}
       - run: uv sync
-      - name: Lint
-        run: uv run ruff check src tests tools && uv run ruff format --check src tests tools
-      - name: Type check
-        run: uv run mypy src
-      - name: Unit, integration, contract, property
-        run: uv run pytest --ignore=tests/perf --ignore=tests/regression --cov=swift_screening --cov-fail-under=90
-      - name: Frozen regression gate (recall must stay 100%)
-        run: uv run pytest tests/regression -v
-      - name: Performance gate (p95 < 150 ms @ 50k entries)
-        run: uv run pytest tests/perf -m perf -s
-      - name: Security audit of dependencies
-        run: uvx pip-audit
+      - run: uv run swift-screening models nightly

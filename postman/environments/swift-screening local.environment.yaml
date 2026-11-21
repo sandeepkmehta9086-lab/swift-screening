@@ -4,3 +4,7 @@ values:
     value: 'http://127.0.0.1:8080'
   - key: apiKey
     value: demo-key-change-me
+  - key: aiApiKey
+    value: demo-ai-key-change-me
+  - key: p3ApiKey
+    value: demo-p3-key-change-me

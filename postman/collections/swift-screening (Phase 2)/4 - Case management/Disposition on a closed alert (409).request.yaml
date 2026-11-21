@@ -1,0 +1,19 @@
+$kind: http-request
+name: Disposition on a closed alert (409)
+url: '{{baseUrl}}/v1/alerts/{{blockAlertId}}/disposition'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "disposition": "true_match",
+      "reason": "changed my mind",
+      "analyst_id": "analyst-3"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('409', () => pm.response.to.have.status(409));
+  language: text/javascript
+order: 8000

@@ -1,0 +1,32 @@
+$kind: http-request
+name: Pair - MT name truncated vs MX (TRUNCATION_DETECTED, full name screened)
+url: '{{baseUrl}}/v1/screen/pair'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "mt": "{1:F01BANKGB2LAXXX0000000000}{2:I103DEUTDEFFXXXXN}{3:{108:SYNTH}{121:00000000-0000-0000-0000-000000000007}}{4:\n:20:{{runId}}\n:23B:CRED\n:32A:261115EUR12500,00\n:50K:/GB82WEST12345698765432\nDalbelzen Zenter Terter\n61 Harbour Road\nPARIS FR\n:52A:BANKGB2LXXX\n:57A:DEUTDEFFXXX\n:59:GOLDEN CRESCENT GENERAL TRADING\nLONDON GB\n:71A:SHA\n-}{5:{CHK:123456789ABC}}",
+      "mx": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08\"><FIToFICstmrCdtTrf><GrpHdr><MsgId>{{runId}}</MsgId><CreDtTm>2026-11-15T10:00:00</CreDtTm><NbOfTxs>1</NbOfTxs><SttlmInf><SttlmMtd>INDA</SttlmMtd></SttlmInf></GrpHdr><CdtTrfTxInf><PmtId><InstrId>I0</InstrId><EndToEndId>E2E0</EndToEndId><UETR>00000000-0000-0000-0000-000000000001</UETR></PmtId><IntrBkSttlmAmt Ccy=\"EUR\">1500.00</IntrBkSttlmAmt><IntrBkSttlmDt>2026-11-15</IntrBkSttlmDt><ChrgBr>SHAR</ChrgBr><InstgAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></InstgAgt><InstdAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></InstdAgt><Dbtr><Nm>Dalbelzen Zenter Terter</Nm><PstlAdr><StrtNm>61 Harbour Road</StrtNm><TwnNm>PARIS</TwnNm><Ctry>FR</Ctry></PstlAdr></Dbtr><DbtrAcct><Id><IBAN>GB82WEST12345698765432</IBAN></Id></DbtrAcct><DbtrAgt><FinInstnId><BICFI>BANKGB2LXXX</BICFI></FinInstnId></DbtrAgt><CdtrAgt><FinInstnId><BICFI>DEUTDEFFXXX</BICFI></FinInstnId></CdtrAgt><Cdtr><Nm>Golden Crescent General Trading FZE Abu Dhabi Branch</Nm><PstlAdr><StrtNm>Main Street</StrtNm><TwnNm>LONDON</TwnNm><Ctry>GB</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('TRUNCATION_DETECTED', () => pm.expect(r.reason_codes).to.include('TRUNCATION_DETECTED'));
+    pm.test('finding with both lengths', () => {
+      const f = r.truncation_findings[0];
+      pm.expect(f.kind).to.eql('name');
+      pm.expect(f.mx_length).to.be.above(f.mt_length);
+    });
+    pm.test('both forms screened', () => pm.expect(r.message_type).to.include('+'));
+    pm.test('hit on FX-1003, never PASS', () => {
+      pm.expect(r.hits.find(h => h.matched_entry.id === 'FX-1003')).to.exist;
+      pm.expect(r.decision).to.not.eql('PASS');
+    });
+    pm.collectionVariables.set('pairScreeningId', r.screening_id);
+  language: text/javascript
+order: 1000

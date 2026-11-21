@@ -21,6 +21,7 @@ from swift_screening.decision import explain, policy
 from swift_screening.decision.models import Decision
 from swift_screening.extraction.subjects import Subject, extract_subjects
 from swift_screening.lists.model import WatchlistEntry
+from swift_screening.llm.base import LLMUnavailable
 from swift_screening.matching.engine import RawHit
 from swift_screening.matching.geo import GeoHit
 from swift_screening.parsing.mt.parser import parse_mt
@@ -100,8 +101,7 @@ def apply_scorer(
     return hits
 
 
-class LLMUnavailable(Exception):
-    """No LLM is configured or reachable. Callers fall back to rule-based behaviour."""
+__all__ = ["LLMUnavailable"]
 
 
 class NullLLMProvider:

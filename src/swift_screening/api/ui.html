@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alert Queue</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --muted:#5b6470; --line:#d9dee4; --hl:#ffe08a; --pass:#1f7a3f; --rev:#a15c00; --blk:#b42318; --panel:#f6f8fa; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --fg:#e6e8eb; --muted:#9aa4af; --line:#2c333b; --hl:#6b5300; --panel:#181c21; } }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; gap:12px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  input, select, textarea, button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  button { cursor:pointer; background:var(--panel); }
+  main { display:grid; grid-template-columns:minmax(320px, 1fr) 2fr; min-height:calc(100vh - 58px); }
+  @media (max-width: 800px) { main { grid-template-columns:1fr; } }
+  #queue { border-right:1px solid var(--line); overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); }
+  tr.row { cursor:pointer; } tr.row:hover, tr.sel { background:var(--panel); }
+  .REVIEW { color:var(--rev); font-weight:600; } .BLOCK { color:var(--blk); font-weight:600; }
+  .sla { color:var(--blk); font-weight:600; }
+  #detail { padding:16px; overflow:auto; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:10px 0 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .card h4 { margin:0 0 6px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  mark { background:var(--hl); color:inherit; }
+  .muted { color:var(--muted); } .err { color:var(--blk); }
+  form { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start; margin:8px 0; }
+  textarea { width:100%; min-height:50px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Alert queue</h1>
+  <input id="key" type="password" placeholder="API key" autocomplete="off">
+  <select id="status">
+    <option value="active">active</option><option value="open">open</option>
+    <option value="needs_info">needs_info</option><option value="pending_approval">pending_approval</option>
+    <option value="closed_true_match">closed_true_match</option>
+    <option value="closed_false_positive">closed_false_positive</option><option value="all">all</option>
+  </select>
+  <select id="decision"><option value="">any decision</option><option>REVIEW</option><option>BLOCK</option></select>
+  <label><input id="sla" type="checkbox"> SLA breached only</label>
+  <button id="load">Load</button>
+  <span class="muted">Decision support only: deployers remain responsible for compliance decisions.</span>
+</header>
+<main>
+  <section id="queue"><p class="muted" style="padding:10px">Enter an API key and load.</p></section>
+  <section id="detail"></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try { $("key").value = sessionStorage.getItem("swiftKey") || ""; } catch (e) {}
+
+async function api(path, opts = {}) {
+  const key = $("key").value.trim();
+  try { sessionStorage.setItem("swiftKey", key); } catch (e) {}
+  const r = await fetch(path, { ...opts, headers: { "X-API-Key": key, "Content-Type": "application/json", ...(opts.headers || {}) } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : `HTTP ${r.status}`);
+  return body;
+}
+
+function highlight(value, spans) {
+  if (!value) return '<span class="muted">(not stored: stateless mode)</span>';
+  let out = "", at = 0;
+  for (const [a, b] of spans) { out += esc(value.slice(at, a)) + "<mark>" + esc(value.slice(a, b)) + "</mark>"; at = b; }
+  return out + esc(value.slice(at));
+}
+
+async function loadQueue() {
+  const q = new URLSearchParams({ status: $("status").value });
+  if ($("decision").value) q.set("decision", $("decision").value);
+  if ($("sla").checked) q.set("sla_breached", "true");
+  try {
+    const rows = await api("/v1/alerts?" + q);
+    $("queue").innerHTML = rows.length ? `<table><thead><tr><th>Alert</th><th>Decision</th><th>Status</th><th>Score</th><th>Due</th></tr></thead><tbody>${
+      rows.map((a) => `<tr class="row" data-id="${esc(a.alert_id)}"><td>${esc(a.alert_id.slice(0, 12))}</td><td class="${esc(a.decision)}">${esc(a.decision)}</td><td>${esc(a.status)}</td><td>${a.max_score ?? ""}</td><td class="${a.sla_breached ? "sla" : ""}">${a.sla_breached ? "SLA breached" : esc(a.sla_due_at.slice(0, 16))}</td></tr>`).join("")
+    }</tbody></table>` : '<p class="muted" style="padding:10px">No alerts.</p>';
+    document.querySelectorAll("tr.row").forEach((tr) => tr.onclick = () => { document.querySelectorAll("tr.sel").forEach((x) => x.classList.remove("sel")); tr.classList.add("sel"); loadAlert(tr.dataset.id); });
+  } catch (e) { $("queue").innerHTML = `<p class="err" style="padding:10px">${esc(e.message)}</p>`; }
+}
+
+async function loadAlert(id) {
+  try {
+    const a = await api("/v1/alerts/" + encodeURIComponent(id));
+    const hits = a.evidence.map((h) => `
+      <h3>${esc(h.hit_id)} <span class="${esc(h.action)}">${esc(h.action)}</span> <span class="muted">score ${h.score ?? "-"}${h.shadow_score != null ? ` · shadow ${h.shadow_score}` : ""}</span></h3>
+      <div class="pair">
+        <div class="card"><h4>Message · ${esc(h.field)}${h.role ? " · " + esc(h.role) : ""}</h4>${highlight(h.input_value, h.input_highlights)}</div>
+        <div class="card"><h4>List entry · ${esc(h.list)} ${esc(h.entry_id)}</h4><strong>${esc(h.entry_name)}</strong><br><span class="muted">matched name:</span> ${esc(h.matched_name)}</div>
+      </div><p class="muted">${esc(h.explanation)}</p>`).join("");
+    const geo = (a.result?.geo_findings || []).map((g) => `<li>${esc(g.explanation)}</li>`).join("");
+    const actions = a.status === "pending_approval" ? `
+      <h3>Four-eyes approval</h3><p class="muted">First analyst: ${esc(a.analyst_id)} · reason: ${esc(a.reason)}</p>
+      <form id="f2"><input name="analyst_id" placeholder="your analyst ID" required>
+        <select name="approve"><option value="true">approve release</option><option value="false">reject</option></select>
+        <textarea name="reason" placeholder="reason (mandatory)" required minlength="3"></textarea><button>Submit</button></form>`
+      : (a.status === "open" || a.status === "needs_info") ? `
+      <h3>Disposition</h3>
+      <form id="f1"><input name="analyst_id" placeholder="your analyst ID" required>
+        <select name="disposition"><option value="true_match">true match</option><option value="false_positive">false positive</option><option value="needs_info">needs info</option></select>
+        <textarea name="reason" placeholder="reason (mandatory)" required minlength="3"></textarea><button>Submit</button></form>`
+      : `<p class="muted">Closed: ${esc(a.disposition)} by ${esc(a.analyst_id)}${a.approver_id ? ", approved by " + esc(a.approver_id) : ""}.</p>`;
+    $("detail").innerHTML = `<h2>${esc(a.alert_id)} <span class="${esc(a.decision)}">${esc(a.decision)}</span></h2>
+      <p class="muted">${esc(a.status)} · screening ${esc(a.screening_id)} · reasons ${esc((a.result?.reason_codes || []).join(", "))}${a.sla_breached ? ' · <span class="sla">SLA breached</span>' : ""}</p>
+      ${hits || '<p class="muted">No watchlist hits (held for another reason).</p>'}${geo ? `<h3>Geography</h3><ul>${geo}</ul>` : ""}${actions}<p id="msg"></p>`;
+    const f1 = $("f1"), f2 = $("f2");
+    if (f1) f1.onsubmit = (ev) => submit(ev, `/v1/alerts/${encodeURIComponent(id)}/disposition`, (d) => d, id);
+    if (f2) f2.onsubmit = (ev) => submit(ev, `/v1/alerts/${encodeURIComponent(id)}/approval`, (d) => ({ ...d, approve: d.approve === "true" }), id);
+  } catch (e) { $("detail").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+async function submit(ev, path, shape, id) {
+  ev.preventDefault();
+  const data = shape(Object.fromEntries(new FormData(ev.target).entries()));
+  try { await api(path, { method: "POST", body: JSON.stringify(data) }); await loadQueue(); await loadAlert(id); }
+  catch (e) { $("msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+$("load").onclick = loadQueue;
+</script>
+</body>
+</html>

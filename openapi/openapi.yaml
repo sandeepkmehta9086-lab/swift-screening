@@ -35,12 +35,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScreeningResult'
-        '422':
-          description: Validation Error
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              description: Raw SWIFT MT message
+          application/x-swift-mt:
+            schema:
+              type: string
+              description: Raw SWIFT MT message
+          text/plain:
+            schema:
+              type: string
+              description: Raw SWIFT MT message
   /v1/screen/mx:
     post:
       tags:
@@ -71,12 +130,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScreeningResult'
-        '422':
-          description: Validation Error
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              type: string
+              description: ISO 20022 XML document
+          text/xml:
+            schema:
+              type: string
+              description: ISO 20022 XML document
   /v1/screen/entity:
     post:
       tags:
@@ -107,12 +221,95 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScreeningResult'
-        '422':
-          description: Validation Error
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                name:
+                  maxLength: 500
+                  minLength: 1
+                  title: Name
+                  type: string
+                country:
+                  anyOf:
+                  - maxLength: 2
+                    minLength: 2
+                    type: string
+                  - type: 'null'
+                  title: Country
+                date_of_birth:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                  title: Date Of Birth
+                entity_type:
+                  default: unknown
+                  title: Entity Type
+                  type: string
+                identifiers:
+                  items:
+                    additionalProperties:
+                      type: string
+                    type: object
+                  maxItems: 50
+                  title: Identifiers
+                  type: array
+              required:
+              - name
+              title: EntityBody
+              type: object
   /v1/results/{screening_id}:
     get:
       tags:
@@ -149,12 +346,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScreeningResult'
-        '422':
-          description: Validation Error
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/lists/status:
     get:
       tags:
@@ -188,12 +423,2483 @@ paths:
                 items:
                   $ref: '#/components/schemas/ListStatus'
                 title: Response Lists Status V1 Lists Status Get
-        '422':
-          description: Validation Error
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HTTPValidationError'
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/screen/pair:
+    post:
+      tags:
+      - screening
+      summary: MT<->MX translation check
+      description: Screens the MT and the MX form of one payment together. MT fields
+        that are a truncated form of the MX value are reported in `truncation_findings`
+        with reason code TRUNCATION_DETECTED; the untruncated MX value is always screened.
+      operationId: screen_pair_v1_screen_pair_post
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningResult'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                mt:
+                  description: Raw SWIFT MT message
+                  minLength: 1
+                  title: Mt
+                  type: string
+                mx:
+                  description: ISO 20022 XML of the same payment
+                  minLength: 1
+                  title: Mx
+                  type: string
+              required:
+              - mt
+              - mx
+              title: PairBody
+              type: object
+  /v1/screen/batch:
+    post:
+      tags:
+      - batch
+      summary: Submit a batch for asynchronous screening
+      description: Returns a job ID at once. Every item is screened like a single
+        request (its own result, audit row and alert). Invalid items get REVIEW /
+        PARSE_FAILED; the rest are processed. If `webhook_url` is given (host must
+        be on the tenant allow-list) a signed `batch.completed` event is POSTed with
+        retries and backoff.
+      operationId: screen_batch_v1_screen_batch_post
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobAccepted'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                items:
+                  items:
+                    properties:
+                      format:
+                        description: MT | MX | ENTITY
+                        maxLength: 16
+                        title: Format
+                        type: string
+                      message:
+                        anyOf:
+                        - type: string
+                        - type: 'null'
+                        description: Raw MT text or MX XML (MT/MX items)
+                        title: Message
+                      entity:
+                        anyOf:
+                        - additionalProperties: true
+                          type: object
+                        - type: 'null'
+                        description: Entity request (ENTITY items)
+                        title: Entity
+                      ref:
+                        anyOf:
+                        - maxLength: 128
+                          type: string
+                        - type: 'null'
+                        description: Caller reference, echoed back
+                        title: Ref
+                    required:
+                    - format
+                    title: BatchItemBody
+                    type: object
+                  maxItems: 100000
+                  minItems: 1
+                  title: Items
+                  type: array
+                webhook_url:
+                  anyOf:
+                  - maxLength: 2048
+                    type: string
+                  - type: 'null'
+                  title: Webhook Url
+              required:
+              - items
+              title: BatchBody
+              type: object
+  /v1/jobs/{job_id}:
+    get:
+      tags:
+      - batch
+      summary: Job Status
+      operationId: job_status_v1_jobs__job_id__get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 10000
+          minimum: 1
+          default: 1000
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/results/{screening_id}/explain:
+    post:
+      tags:
+      - ai
+      summary: Readable explanation of a result (LLM with evidence guard, template
+        fallback)
+      operationId: explain_result_v1_results__screening_id__explain_post
+      parameters:
+      - name: screening_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Screening Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplanationOut'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/ai/status:
+    get:
+      tags:
+      - ai
+      summary: Ai Status
+      operationId: ai_status_v1_ai_status_get
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiStatus'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/alerts:
+    get:
+      tags:
+      - cases
+      summary: List Alerts
+      operationId: list_alerts_v1_alerts_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 32
+          - type: 'null'
+          description: open | needs_info | pending_approval | closed_true_match |
+            closed_false_positive | active | all
+          title: Status
+        description: open | needs_info | pending_approval | closed_true_match | closed_false_positive
+          | active | all
+      - name: decision
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - REVIEW
+            - BLOCK
+            type: string
+          - type: 'null'
+          title: Decision
+      - name: sla_breached
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Sla Breached
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertOut'
+                title: Response List Alerts V1 Alerts Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/alerts/{alert_id}:
+    get:
+      tags:
+      - cases
+      summary: Get Alert
+      operationId: get_alert_v1_alerts__alert_id__get
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alert Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertDetail'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/alerts/{alert_id}/disposition:
+    post:
+      tags:
+      - cases
+      summary: Record an analyst disposition (reason mandatory)
+      description: true_match closes the alert. false_positive on a BLOCK or on a
+        hit scoring at or above the four-eyes threshold moves it to pending_approval;
+        otherwise it closes. needs_info keeps it open. 409 if the alert is not open.
+      operationId: dispose_v1_alerts__alert_id__disposition_post
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alert Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertOut'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict with the current state (e.g. four-eyes rule, closed
+            alert)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                disposition:
+                  enum:
+                  - true_match
+                  - false_positive
+                  - needs_info
+                  title: Disposition
+                  type: string
+                reason:
+                  maxLength: 4000
+                  minLength: 3
+                  title: Reason
+                  type: string
+                analyst_id:
+                  maxLength: 128
+                  minLength: 1
+                  title: Analyst Id
+                  type: string
+              required:
+              - disposition
+              - reason
+              - analyst_id
+              title: DispositionBody
+              type: object
+  /v1/alerts/{alert_id}/approval:
+    post:
+      tags:
+      - cases
+      summary: Four-eyes approval of a pending false-positive / BLOCK release
+      description: The approver must differ from the analyst who made the disposition
+        (409).
+      operationId: approve_v1_alerts__alert_id__approval_post
+      parameters:
+      - name: alert_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Alert Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertOut'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict with the current state (e.g. four-eyes rule, closed
+            alert)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                approve:
+                  title: Approve
+                  type: boolean
+                reason:
+                  maxLength: 4000
+                  minLength: 3
+                  title: Reason
+                  type: string
+                analyst_id:
+                  maxLength: 128
+                  minLength: 1
+                  title: Analyst Id
+                  type: string
+              required:
+              - approve
+              - reason
+              - analyst_id
+              title: ApprovalBody
+              type: object
+  /v1/feedback/{screening_id}:
+    post:
+      tags:
+      - cases
+      summary: Label the hits of a result (stored as training pairs)
+      operationId: feedback_v1_feedback__screening_id__post
+      parameters:
+      - name: screening_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Screening Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedbackOut'
+                title: Response Feedback V1 Feedback  Screening Id  Post
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                label:
+                  enum:
+                  - true_match
+                  - false_positive
+                  title: Label
+                  type: string
+                reason:
+                  maxLength: 4000
+                  minLength: 3
+                  title: Reason
+                  type: string
+                analyst_id:
+                  maxLength: 128
+                  minLength: 1
+                  title: Analyst Id
+                  type: string
+                hit_ids:
+                  anyOf:
+                  - items:
+                      type: string
+                    maxItems: 500
+                    type: array
+                  - type: 'null'
+                  title: Hit Ids
+              required:
+              - label
+              - reason
+              - analyst_id
+              title: FeedbackBody
+              type: object
+  /v1/feedback:
+    get:
+      tags:
+      - cases
+      summary: List Feedback
+      operationId: list_feedback_v1_feedback_get
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedbackOut'
+                title: Response List Feedback V1 Feedback Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/ops/status:
+    get:
+      tags:
+      - ops
+      summary: Dependency health, circuit breakers, list freshness, models, config
+      operationId: ops_status_v1_ops_status_get
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsStatus'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/ops/alerts:
+    get:
+      tags:
+      - ops
+      summary: Ops Alerts
+      operationId: ops_alerts_v1_ops_alerts_get
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Kind
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Ops Alerts V1 Ops Alerts Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/ops/drift:
+    get:
+      tags:
+      - ops
+      summary: Drift per corridor and message type (current vs baseline window)
+      operationId: ops_drift_v1_ops_drift_get
+      parameters:
+      - name: window_hours
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 2160
+          exclusiveMinimum: 0
+          default: 24.0
+          title: Window Hours
+      - name: baseline_hours
+        in: query
+        required: false
+        schema:
+          type: number
+          maximum: 8760
+          exclusiveMinimum: 0
+          default: 168.0
+          title: Baseline Hours
+      - name: raise_alerts
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Raise Alerts
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Ops Drift V1 Ops Drift Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/dlq:
+    get:
+      tags:
+      - ops
+      summary: 'Dead-letter queue: messages that could not be screened properly'
+      operationId: dlq_list_v1_dlq_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          enum:
+          - open
+          - resolved
+          - discarded
+          - all
+          type: string
+          default: open
+          title: Status
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DlqEntry'
+                title: Response Dlq List V1 Dlq Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/dlq/{dlq_id}/replay:
+    post:
+      tags:
+      - ops
+      summary: Screen a dead-lettered message again (resolved when it now screens
+        cleanly)
+      operationId: dlq_replay_v1_dlq__dlq_id__replay_post
+      parameters:
+      - name: dlq_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Dlq Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DlqReplayOut'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/results/{screening_id}/replay:
+    post:
+      tags:
+      - screening
+      summary: Replay a stored screening with its recorded list versions (body = original
+        input)
+      description: Send the original message again (same bytes; checked against the
+        stored input hash). It is re-screened against the list versions recorded in
+        the result and not persisted. The response says whether the decision is the
+        same and which engine / config / rule / model versions differ (mixed-version
+        deploys, L.14).
+      operationId: replay_v1_results__screening_id__replay_post
+      parameters:
+      - name: screening_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Screening Id
+      - name: format
+        in: query
+        required: false
+        schema:
+          enum:
+          - MT
+          - MX
+          - ENTITY
+          - PAIR
+          type: string
+          default: MT
+          title: Format
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayOut'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Payload larger than the tenant's size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              description: Original MT message
+          application/xml:
+            schema:
+              type: string
+              description: Original MX XML
+          application/json:
+            schema:
+              type: object
+              description: Original entity / pair JSON
+  /v1/governance/proposals:
+    get:
+      tags:
+      - governance
+      summary: Proposals
+      operationId: proposals_v1_governance_proposals_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - pending
+            - approved
+            - rejected
+            - applied
+            type: string
+          - type: 'null'
+          title: Status
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Proposal'
+                title: Response Proposals V1 Governance Proposals Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/governance/proposals/{proposal_id}:
+    get:
+      tags:
+      - governance
+      summary: Proposal
+      operationId: proposal_v1_governance_proposals__proposal_id__get
+      parameters:
+      - name: proposal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Proposal Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/governance/rule-mining/run:
+    post:
+      tags:
+      - governance
+      summary: Mine dispositions for patterns and queue proposals (nothing is changed)
+      operationId: run_rule_mining_v1_governance_rule_mining_run_post
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Proposal'
+                title: Response Run Rule Mining V1 Governance Rule Mining Run Post
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/governance/parser-agent/run:
+    post:
+      tags:
+      - governance
+      summary: Cluster dead-lettered parse failures into parser-fix proposals (PR
+        only)
+      operationId: run_parser_agent_v1_governance_parser_agent_run_post
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Proposal'
+                title: Response Run Parser Agent V1 Governance Parser Agent Run Post
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/governance/proposals/{proposal_id}/review:
+    post:
+      tags:
+      - governance
+      summary: Approve or reject a proposal (sensitivity-lowering ones need compliance)
+      operationId: review_v1_governance_proposals__proposal_id__review_post
+      parameters:
+      - name: proposal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Proposal Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Not allowed (e.g. the approver is not a compliance approver)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict with the current state (e.g. four-eyes rule, closed
+            alert)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                reviewer_id:
+                  maxLength: 128
+                  minLength: 1
+                  title: Reviewer Id
+                  type: string
+                approve:
+                  title: Approve
+                  type: boolean
+                reason:
+                  maxLength: 4000
+                  minLength: 3
+                  title: Reason
+                  type: string
+              required:
+              - reviewer_id
+              - approve
+              - reason
+              title: ReviewBody
+              type: object
+  /v1/governance/proposals/{proposal_id}/apply:
+    post:
+      tags:
+      - governance
+      summary: Produce the approved config change (refused without the approval record)
+      operationId: apply_v1_governance_proposals__proposal_id__apply_post
+      parameters:
+      - name: proposal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Proposal Id
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplyResult'
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict with the current state (e.g. four-eyes rule, closed
+            alert)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                applied_by:
+                  maxLength: 128
+                  minLength: 1
+                  title: Applied By
+                  type: string
+              required:
+              - applied_by
+              title: ApplyBody
+              type: object
+  /v1/models:
+    get:
+      tags:
+      - governance
+      summary: 'Model registry: champion, challenger, versions and history per kind'
+      operationId: models_v1_models_get
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Models V1 Models Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/config/versions:
+    get:
+      tags:
+      - governance
+      summary: Signed config versions recorded for this tenant
+      operationId: config_versions_v1_config_versions_get
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Config Versions V1 Config Versions Get
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/config/approvals:
+    post:
+      tags:
+      - governance
+      summary: Record a compliance approval for a (sensitivity-lowering) config version
+      operationId: config_approval_v1_config_approvals_post
+      parameters:
+      - name: x-api-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Api-Key
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Config Approval V1 Config Approvals Post
+        '401':
+          description: Missing or invalid API key
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Not allowed (e.g. the approver is not a compliance approver)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No result with this ID for the caller's tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: Unsupported Content-Type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Empty or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Storage unavailable; message not screened
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              properties:
+                config_version:
+                  maxLength: 64
+                  minLength: 4
+                  title: Config Version
+                  type: string
+                approver_id:
+                  maxLength: 128
+                  minLength: 1
+                  title: Approver Id
+                  type: string
+                reason:
+                  maxLength: 4000
+                  minLength: 3
+                  title: Reason
+                  type: string
+              required:
+              - config_version
+              - approver_id
+              - reason
+              title: ConfigApprovalBody
+              type: object
   /healthz:
     get:
       tags:
@@ -225,6 +2931,8 @@ paths:
                 additionalProperties: true
                 type: object
                 title: Response Readyz Readyz Get
+        '503':
+          description: Not ready (database down or no list loaded)
   /metrics:
     get:
       tags:
@@ -235,10 +2943,368 @@ paths:
         '200':
           description: Successful Response
           content:
-            application/json:
-              schema: {}
+            text/plain:
+              schema:
+                type: string
 components:
   schemas:
+    AiInfo:
+      properties:
+        llm_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Llm Provider
+        llm_status:
+          type: string
+          title: Llm Status
+          default: disabled
+        prompt_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Prompt Version
+        llm_entities_accepted:
+          type: integer
+          title: Llm Entities Accepted
+          default: 0
+        llm_entities_rejected:
+          type: integer
+          title: Llm Entities Rejected
+          default: 0
+        prompt_injection_suspected:
+          type: boolean
+          title: Prompt Injection Suspected
+          default: false
+        semantic_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Semantic Version
+        semantic_candidates:
+          type: integer
+          title: Semantic Candidates
+          default: 0
+        scorer_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scorer Version
+        scorer_mode:
+          type: string
+          title: Scorer Mode
+          default: 'off'
+        shadow_would_suppress:
+          type: integer
+          title: Shadow Would Suppress
+          default: 0
+        challenger_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Challenger Version
+      type: object
+      title: AiInfo
+      description: What the Phase 2 AI layer did for this result (absent when every
+        AI feature is off).
+    AiStatus:
+      properties:
+        llm_provider:
+          type: string
+          title: Llm Provider
+        llm_configured:
+          type: boolean
+          title: Llm Configured
+        llm_external:
+          type: boolean
+          title: Llm External
+        llm_circuit:
+          type: string
+          title: Llm Circuit
+        prompt_versions:
+          additionalProperties:
+            type: string
+          type: object
+          title: Prompt Versions
+        tenant:
+          additionalProperties: true
+          type: object
+          title: Tenant
+        scorer_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Scorer Version
+        semantic_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Semantic Version
+      type: object
+      required:
+      - llm_provider
+      - llm_configured
+      - llm_external
+      - llm_circuit
+      - prompt_versions
+      - tenant
+      title: AiStatus
+    AlertDetail:
+      properties:
+        alert_id:
+          type: string
+          title: Alert Id
+        screening_id:
+          type: string
+          title: Screening Id
+        decision:
+          type: string
+          title: Decision
+        status:
+          type: string
+          title: Status
+        max_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max Score
+        hit_count:
+          type: integer
+          title: Hit Count
+        created_at:
+          type: string
+          title: Created At
+        updated_at:
+          type: string
+          title: Updated At
+        sla_due_at:
+          type: string
+          title: Sla Due At
+        sla_breached:
+          type: boolean
+          title: Sla Breached
+        four_eyes_required:
+          type: boolean
+          title: Four Eyes Required
+        disposition:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Disposition
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        analyst_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Analyst Id
+        approver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approver Id
+        approver_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approver Reason
+        closed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Closed At
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/ScreeningResult'
+          - type: 'null'
+        evidence:
+          items:
+            $ref: '#/components/schemas/AlertEvidence'
+          type: array
+          title: Evidence
+      type: object
+      required:
+      - alert_id
+      - screening_id
+      - decision
+      - status
+      - hit_count
+      - created_at
+      - updated_at
+      - sla_due_at
+      - sla_breached
+      - four_eyes_required
+      - evidence
+      title: AlertDetail
+    AlertEvidence:
+      properties:
+        hit_id:
+          type: string
+          title: Hit Id
+        field:
+          type: string
+          title: Field
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        input_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Input Value
+        input_highlights:
+          items:
+            items:
+              type: integer
+            type: array
+          type: array
+          title: Input Highlights
+        list:
+          type: string
+          title: List
+        entry_id:
+          type: string
+          title: Entry Id
+        entry_name:
+          type: string
+          title: Entry Name
+        matched_name:
+          type: string
+          title: Matched Name
+        score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Score
+        shadow_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Shadow Score
+        action:
+          type: string
+          title: Action
+        explanation:
+          type: string
+          title: Explanation
+      type: object
+      required:
+      - hit_id
+      - field
+      - input_highlights
+      - list
+      - entry_id
+      - entry_name
+      - matched_name
+      - action
+      - explanation
+      title: AlertEvidence
+    AlertOut:
+      properties:
+        alert_id:
+          type: string
+          title: Alert Id
+        screening_id:
+          type: string
+          title: Screening Id
+        decision:
+          type: string
+          title: Decision
+        status:
+          type: string
+          title: Status
+        max_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Max Score
+        hit_count:
+          type: integer
+          title: Hit Count
+        created_at:
+          type: string
+          title: Created At
+        updated_at:
+          type: string
+          title: Updated At
+        sla_due_at:
+          type: string
+          title: Sla Due At
+        sla_breached:
+          type: boolean
+          title: Sla Breached
+        four_eyes_required:
+          type: boolean
+          title: Four Eyes Required
+        disposition:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Disposition
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        analyst_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Analyst Id
+        approver_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approver Id
+        approver_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Approver Reason
+        closed_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Closed At
+      type: object
+      required:
+      - alert_id
+      - screening_id
+      - decision
+      - status
+      - hit_count
+      - created_at
+      - updated_at
+      - sla_due_at
+      - sla_breached
+      - four_eyes_required
+      title: AlertOut
+    ApplyResult:
+      properties:
+        proposal:
+          $ref: '#/components/schemas/Proposal'
+        config_version:
+          type: string
+          title: Config Version
+        patched_config:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Patched Config
+        next_step:
+          type: string
+          title: Next Step
+      type: object
+      required:
+      - proposal
+      - config_version
+      - next_step
+      title: ApplyResult
     Decision:
       type: string
       enum:
@@ -246,6 +3312,183 @@ components:
       - REVIEW
       - BLOCK
       title: Decision
+    DlqEntry:
+      properties:
+        dlq_id:
+          type: string
+          title: Dlq Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        fmt:
+          type: string
+          title: Fmt
+        input_hash:
+          type: string
+          title: Input Hash
+        reason:
+          type: string
+          title: Reason
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        attempts:
+          type: integer
+          title: Attempts
+        status:
+          type: string
+          title: Status
+        alerted:
+          type: boolean
+          title: Alerted
+        has_body:
+          type: boolean
+          title: Has Body
+        replays:
+          type: integer
+          title: Replays
+        last_screening_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Screening Id
+        first_at:
+          type: string
+          title: First At
+        last_at:
+          type: string
+          title: Last At
+        resolved_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resolved At
+        resolution:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Resolution
+      type: object
+      required:
+      - dlq_id
+      - tenant_id
+      - fmt
+      - input_hash
+      - reason
+      - attempts
+      - status
+      - alerted
+      - has_body
+      - replays
+      - first_at
+      - last_at
+      title: DlqEntry
+    DlqReplayOut:
+      properties:
+        dlq:
+          $ref: '#/components/schemas/DlqEntry'
+        result:
+          $ref: '#/components/schemas/ScreeningResult'
+      type: object
+      required:
+      - dlq
+      - result
+      title: DlqReplayOut
+    ErrorResponse:
+      properties:
+        detail:
+          anyOf:
+          - type: string
+          - items:
+              additionalProperties: true
+              type: object
+            type: array
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: ErrorResponse
+      description: Body of every 4xx/5xx response (``detail`` is a list for parameter
+        validation errors).
+    ExplanationOut:
+      properties:
+        screening_id:
+          type: string
+          title: Screening Id
+        explanation:
+          type: string
+          title: Explanation
+        source:
+          type: string
+          enum:
+          - llm
+          - template
+          title: Source
+        prompt_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Prompt Version
+        llm_provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Llm Provider
+        rejected_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rejected Reason
+      type: object
+      required:
+      - screening_id
+      - explanation
+      - source
+      title: ExplanationOut
+    FeedbackOut:
+      properties:
+        feedback_id:
+          type: string
+          title: Feedback Id
+        screening_id:
+          type: string
+          title: Screening Id
+        hit_id:
+          type: string
+          title: Hit Id
+        label:
+          type: string
+          title: Label
+        reason:
+          type: string
+          title: Reason
+        analyst_id:
+          type: string
+          title: Analyst Id
+        source:
+          type: string
+          title: Source
+        created_at:
+          type: string
+          title: Created At
+        pair:
+          additionalProperties: true
+          type: object
+          title: Pair
+      type: object
+      required:
+      - feedback_id
+      - screening_id
+      - hit_id
+      - label
+      - reason
+      - analyst_id
+      - source
+      - created_at
+      - pair
+      title: FeedbackOut
     GeoFinding:
       properties:
         rule_id:
@@ -285,15 +3528,6 @@ components:
       - method
       - action
       title: GeoFinding
-    HTTPValidationError:
-      properties:
-        detail:
-          items:
-            $ref: '#/components/schemas/ValidationError'
-          type: array
-          title: Detail
-      type: object
-      title: HTTPValidationError
     Hit:
       properties:
         hit_id:
@@ -340,6 +3574,16 @@ components:
           type: string
           title: Explanation
           default: ''
+        shadow_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Shadow Score
+        challenger_score:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Challenger Score
       type: object
       required:
       - hit_id
@@ -351,6 +3595,127 @@ components:
       - score
       - action
       title: Hit
+    JobAccepted:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        state:
+          type: string
+          title: State
+        total:
+          type: integer
+          title: Total
+        status_url:
+          type: string
+          title: Status Url
+      type: object
+      required:
+      - job_id
+      - state
+      - total
+      - status_url
+      title: JobAccepted
+    JobItem:
+      properties:
+        item_index:
+          type: integer
+          title: Item Index
+        ref:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ref
+        screening_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Screening Id
+        decision:
+          type: string
+          title: Decision
+        reason_codes:
+          items:
+            type: string
+          type: array
+          title: Reason Codes
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - item_index
+      - decision
+      - reason_codes
+      title: JobItem
+    JobStatus:
+      properties:
+        job_id:
+          type: string
+          title: Job Id
+        state:
+          type: string
+          title: State
+        total:
+          type: integer
+          title: Total
+        processed:
+          type: integer
+          title: Processed
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+        webhook_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Webhook Url
+        webhook_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Webhook State
+        webhook_attempts:
+          type: integer
+          title: Webhook Attempts
+          default: 0
+        webhook_last_error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Webhook Last Error
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        created_at:
+          type: string
+          title: Created At
+        finished_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished At
+        items:
+          items:
+            $ref: '#/components/schemas/JobItem'
+          type: array
+          title: Items
+      type: object
+      required:
+      - job_id
+      - state
+      - total
+      - processed
+      - counts
+      - created_at
+      - items
+      title: JobStatus
     ListStatus:
       properties:
         list_id:
@@ -397,6 +3762,15 @@ components:
           - type: string
           - type: 'null'
           title: Last Error
+        clock_skew:
+          type: boolean
+          title: Clock Skew
+          default: false
+        pending_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Pending Version
       type: object
       required:
       - list_id
@@ -448,6 +3822,58 @@ components:
       - list_type
       - entry_type
       title: MatchedEntry
+    OpsStatus:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+          - critical
+          title: Status
+        dependencies:
+          additionalProperties: true
+          type: object
+          title: Dependencies
+        breakers:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Breakers
+        lists:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Lists
+        models:
+          additionalProperties: true
+          type: object
+          title: Models
+        config:
+          additionalProperties: true
+          type: object
+          title: Config
+        dlq_open:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Dlq Open
+        faults_active:
+          items:
+            type: string
+          type: array
+          title: Faults Active
+      type: object
+      required:
+      - status
+      - dependencies
+      - breakers
+      - lists
+      - models
+      - config
+      title: OpsStatus
     ParseIssue:
       properties:
         code:
@@ -470,6 +3896,126 @@ components:
       - message
       - severity
       title: ParseIssue
+    Proposal:
+      properties:
+        proposal_id:
+          type: string
+          title: Proposal Id
+        tenant_id:
+          type: string
+          title: Tenant Id
+        kind:
+          type: string
+          title: Kind
+        source:
+          type: string
+          title: Source
+        title:
+          type: string
+          title: Title
+        status:
+          type: string
+          title: Status
+        sensitivity:
+          type: string
+          title: Sensitivity
+        labels:
+          items:
+            type: string
+          type: array
+          title: Labels
+        patch:
+          additionalProperties: true
+          type: object
+          title: Patch
+        diff_text:
+          type: string
+          title: Diff Text
+        evidence:
+          additionalProperties: true
+          type: object
+          title: Evidence
+        effect:
+          additionalProperties: true
+          type: object
+          title: Effect
+        approvals:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Approvals
+        created_by:
+          type: string
+          title: Created By
+        created_at:
+          type: string
+          title: Created At
+        updated_at:
+          type: string
+          title: Updated At
+        applied_config_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Applied Config Version
+      type: object
+      required:
+      - proposal_id
+      - tenant_id
+      - kind
+      - source
+      - title
+      - status
+      - sensitivity
+      - labels
+      - patch
+      - diff_text
+      - evidence
+      - effect
+      - approvals
+      - created_by
+      - created_at
+      - updated_at
+      title: Proposal
+    ReplayOut:
+      properties:
+        screening_id:
+          type: string
+          title: Screening Id
+        same_decision:
+          type: boolean
+          title: Same Decision
+        stored:
+          additionalProperties: true
+          type: object
+          title: Stored
+        replayed:
+          additionalProperties: true
+          type: object
+          title: Replayed
+        list_versions:
+          additionalProperties:
+            type: string
+          type: object
+          title: List Versions
+        version_differences:
+          items:
+            type: string
+          type: array
+          title: Version Differences
+        result:
+          $ref: '#/components/schemas/ScreeningResult'
+      type: object
+      required:
+      - screening_id
+      - same_decision
+      - stored
+      - replayed
+      - list_versions
+      - version_differences
+      - result
+      title: ReplayOut
     ScreeningResult:
       properties:
         screening_id:
@@ -571,6 +4117,25 @@ components:
           type: boolean
           title: Idempotent Replay
           default: false
+        ai:
+          anyOf:
+          - $ref: '#/components/schemas/AiInfo'
+          - type: 'null'
+        truncation_findings:
+          items:
+            $ref: '#/components/schemas/TruncationFinding'
+          type: array
+          title: Truncation Findings
+        corridor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Corridor
+        degraded:
+          items:
+            type: string
+          type: array
+          title: Degraded
       type: object
       required:
       - screening_id
@@ -587,29 +4152,44 @@ components:
       - stateless
       - created_at
       title: ScreeningResult
-    ValidationError:
+    TruncationFinding:
       properties:
-        loc:
-          items:
-            anyOf:
-            - type: string
-            - type: integer
-          type: array
-          title: Location
-        msg:
+        kind:
           type: string
-          title: Message
-        type:
+          title: Kind
+        role:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Role
+        mt_field:
           type: string
-          title: Error Type
-        input:
-          title: Input
-        ctx:
-          type: object
-          title: Context
+          title: Mt Field
+        mx_field:
+          type: string
+          title: Mx Field
+        mt_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mt Value
+        mx_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mx Value
+        mt_length:
+          type: integer
+          title: Mt Length
+        mx_length:
+          type: integer
+          title: Mx Length
       type: object
       required:
-      - loc
-      - msg
-      - type
-      title: ValidationError
+      - kind
+      - mt_field
+      - mx_field
+      - mt_length
+      - mx_length
+      title: TruncationFinding
+      description: MT field shorter than its MX counterpart (MT<->MX translation check).

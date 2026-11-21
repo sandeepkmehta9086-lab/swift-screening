@@ -11,13 +11,17 @@ from swift_screening.lists.connectors.base import (
 from swift_screening.lists.connectors.internal import CsvListConnector, JsonListConnector
 from swift_screening.lists.connectors.official import (
     EuFsfConnector,
+    OfacConsolidatedConnector,
     OfacSdnConnector,
+    UkSanctionsListConnector,
     UnConsolidatedConnector,
 )
 from swift_screening.lists.model import ListType, SnapshotDiff
 from swift_screening.lists.store import ListShrinkError, ListStore
 
-FORMATS = {"ofac", "un", "eu", "json", "csv"}
+# Official list formats; their list_id defaults to the connector's own (e.g. "UK_SANCTIONS").
+OFFICIAL_FORMATS = {"ofac", "ofac-consolidated", "un", "eu", "uk"}
+FORMATS = OFFICIAL_FORMATS | {"json", "csv"}
 
 
 def connector_for(
@@ -25,17 +29,21 @@ def connector_for(
 ) -> ListConnector:
     if fmt == "ofac":
         c: ListConnector = OfacSdnConnector()
+    elif fmt == "ofac-consolidated":
+        c = OfacConsolidatedConnector()
     elif fmt == "un":
         c = UnConsolidatedConnector()
     elif fmt == "eu":
         c = EuFsfConnector()
+    elif fmt == "uk":
+        c = UkSanctionsListConnector()
     elif fmt == "json":
         c = JsonListConnector(list_id or "INTERNAL", list_type)
     elif fmt == "csv":
         c = CsvListConnector(list_id or "INTERNAL", list_type)
     else:
         raise ValueError(f"unknown list format {fmt!r}; expected one of {sorted(FORMATS)}")
-    if list_id and fmt in {"ofac", "un", "eu"}:
+    if list_id and fmt in OFFICIAL_FORMATS:
         c.list_id = list_id
     return c
 

@@ -16,7 +16,12 @@ from swift_screening.matching.index import (
     WatchlistIndex,
     is_distinctive,
 )
-from swift_screening.matching.normalize import Token, normalize_name, normalize_text_tokens
+from swift_screening.matching.normalize import (
+    NormalizedName,
+    Token,
+    normalize_name_variants,
+    normalize_text_tokens,
+)
 from swift_screening.matching.similarity import (
     MATCH_TOKEN_SIM,
     is_whole_field_match,
@@ -100,9 +105,15 @@ class Matcher:
         return out
 
     def _name(self, s: Subject, stats: MatchStats) -> list[RawHit]:
-        q = normalize_name(s.value)
-        if q.is_empty:
-            return []
+        # Every query form is screened; duplicates per (entry, field) are merged later by
+        # keeping the best score, so an extra form can only add hits.
+        out: list[RawHit] = []
+        for q in normalize_name_variants(s.value):
+            if not q.is_empty:
+                out += self._name_form(s, q, stats)
+        return out
+
+    def _name_form(self, s: Subject, q: NormalizedName, stats: MatchStats) -> list[RawHit]:
         out = []
         q_tokens = q.core
         vessel_context = bool(VESSEL_MARKER_RE.search(s.value))
@@ -124,6 +135,8 @@ class Matcher:
                     sources.add("translit")
                 if s.origin == "free_text_rule":
                     sources.add("free_text_rule")
+                elif s.origin == "llm":  # Phase 2 NER subject
+                    sources.add("llm_ner")
                 out.append(
                     RawHit(s, iname.entry_idx, iname, sim.score, sim.methods, sources, s.value)
                 )
@@ -228,9 +241,10 @@ class Matcher:
                     continue
                 tried.add((start, end))
                 text = " ".join(t.text for t in tokens[start:end])
-                sim = name_similarity(normalize_name(text), iname.norm)
-                if best is None or sim.score > best[0]:
-                    best = (sim.score, sim.methods, text)
+                for form in normalize_name_variants(text):
+                    sim = name_similarity(form, iname.norm)
+                    if best is None or sim.score > best[0]:
+                        best = (sim.score, sim.methods, text)
         return best
 
 
@@ -269,3 +283,9 @@ def _best_per_entry_and_field(hits: list[RawHit]) -> list[RawHit]:
         else:
             cur.sources |= h.sources
     return sorted(best.values(), key=lambda h: -h.score)
+
+
+def merge_hits(hits: list[RawHit]) -> list[RawHit]:
+    """Best hit per (entry, field), sources unioned. Used to add Phase 2 candidates: merging
+    can only add hits or raise a score, never drop a deterministic hit."""
+    return _best_per_entry_and_field(hits)

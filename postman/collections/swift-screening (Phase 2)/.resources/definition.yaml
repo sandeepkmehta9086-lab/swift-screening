@@ -1,0 +1,30 @@
+$kind: collection
+description: "Phase 2 (AI layer) requests for the swift-screening API: semantic / acronym candidates, LLM free-text extraction with fail-safe fallback, prompt-injection flagging, shadow precision scorer, MT<->MX truncation check, evidence-guarded explanations, case management with four-eyes approval, analyst feedback and the async batch API with signed webhooks. Start the server (uv run swift-screening serve, or docker compose up); optionally set SWIFT_SCREENING_LLM_PROVIDER=local for the offline demo extractor. Import this collection and the 'swift-screening local' environment (it needs aiApiKey = demo-ai-key-change-me), then run the folders in order. All names are FICTIONAL fixtures from fixtures/lists. Decision support only: deployers remain responsible for their compliance obligations."
+variables:
+  runId: ""
+  llmProvider: ""
+  pairScreeningId: ""
+  explainScreeningId: ""
+  blockScreeningId: ""
+  blockAlertId: ""
+  reviewScreeningId: ""
+  reviewAlertId: ""
+  jobId: ""
+  webhookJobId: ""
+  pollCount: ""
+scripts:
+  - type: http:afterResponse
+    code: |-
+      pm.test('security headers present', () => {
+        pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });
+    language: text/javascript
+auth:
+  - id: b6a1c3f0-5f2e-4b8e-9a51-2d6f0c7e9a20
+    type: apikey
+    name: apikey auth
+    credentials:
+      key: X-API-Key
+      value: "{{aiApiKey}}"
+      in: header

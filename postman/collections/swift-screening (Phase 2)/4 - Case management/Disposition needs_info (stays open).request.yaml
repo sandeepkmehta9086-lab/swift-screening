@@ -1,0 +1,19 @@
+$kind: http-request
+name: Disposition needs_info (stays open)
+url: '{{baseUrl}}/v1/alerts/{{reviewAlertId}}/disposition'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "disposition": "needs_info",
+      "reason": "Requested DOB from the ordering bank",
+      "analyst_id": "analyst-1"
+    }
+scripts:
+- type: afterResponse
+  code: pm.test('needs_info', () => pm.expect(pm.response.json().status).to.eql('needs_info'));
+  language: text/javascript
+order: 11000

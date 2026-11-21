@@ -27,6 +27,9 @@ class PolicyContext:
     missing_lists: list[str] = field(default_factory=list)
     possible_duplicate: bool = False
     forced_reasons: list[ReasonCode] = field(default_factory=list)  # e.g. TIMEOUT, INTERNAL_ERROR
+    # Informational reason codes that never change the decision on their own (Phase 2 flags
+    # such as PROMPT_INJECTION_SUSPECTED, SCORER_UNAVAILABLE).
+    flags: list[ReasonCode] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -113,6 +116,8 @@ def evaluate(
         add(forced, Decision.REVIEW)
     if ctx.possible_duplicate:
         add(ReasonCode.POSSIBLE_DUPLICATE)
+    for flag in ctx.flags:
+        add(flag)
 
     if decision == Decision.PASS:
         reasons.insert(0, ReasonCode.NO_MATCH)

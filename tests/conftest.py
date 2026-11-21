@@ -32,6 +32,15 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.WARNING))
 
 
+@pytest.fixture(autouse=True)
+def _no_leftover_faults() -> Iterator[None]:
+    """Phase 3 chaos tests inject faults process-wide; never let one leak into another test."""
+    from swift_screening.health.faults import FAULTS
+
+    yield
+    FAULTS.clear()
+
+
 def load_fixture_lists(store: ListStore) -> None:
     refresh_list(
         store,
@@ -112,10 +121,11 @@ def service(session_store: ListStore, config: AppConfig) -> ScreeningService:
 
 
 @pytest.fixture
-def db(tmp_path: Path) -> Database:
+def db(tmp_path: Path) -> Iterator[Database]:
     d = Database(f"sqlite:///{tmp_path / 'screening.db'}")
     d.create_all()
-    return d
+    yield d
+    d.engine.dispose()  # close pooled SQLite connections (avoids ResourceWarning at GC)
 
 
 @pytest.fixture
@@ -127,7 +137,65 @@ def service_db(store: ListStore, config: AppConfig, db: Database) -> ScreeningSe
 def client(service_db: ScreeningService, config: AppConfig) -> Iterator[TestClient]:
     with TestClient(create_app(service_db, config)) as c:
         yield c
+    c.app.state.batch.shutdown(wait=True)  # type: ignore[attr-defined]
 
 
 def auth(key: str = TEST_KEY) -> dict[str, str]:
     return {"X-API-Key": key}
+
+
+# ---------------------------------------------------------------------------- Phase 2 (AI layer)
+AI_KEY = "test-key-ai"
+AI_OTHER_KEY = "test-key-ai-other"
+WEBHOOK_SECRET = "test-webhook-secret"
+
+
+def ai_tenant_overrides(**extra: object) -> dict[str, object]:
+    """Tenant settings with the whole Phase 2 layer on (tests pick the LLM provider)."""
+    from swift_screening.config.models import (
+        BatchSettings,
+        LLMSettings,
+        ScorerSettings,
+        SemanticSettings,
+    )
+
+    base: dict[str, object] = {
+        "llm": LLMSettings(extract=True, explain=True, timeout_ms=2000),
+        "semantic": SemanticSettings(enabled=True),
+        "scorer": ScorerSettings(mode="shadow"),
+        "batch": BatchSettings(
+            webhook_secret=WEBHOOK_SECRET,
+            webhook_allowed_hosts=["hooks.test"],
+            webhook_max_attempts=3,
+            webhook_backoff_s=0.0,
+        ),
+    }
+    return {**base, **extra}
+
+
+def make_ai_config(**extra: object) -> AppConfig:
+    """Phase 1 tenants (unchanged) plus an AI tenant "ai" and a second AI tenant "ai2"."""
+    cfg = make_config()
+    t1 = cfg.tenant("t1")
+    assert t1 is not None
+    ai = t1.model_copy(
+        update={
+            "tenant_id": "ai",
+            "api_key_sha256": [hash_api_key(AI_KEY)],
+            **ai_tenant_overrides(**extra),
+        }
+    )
+    ai2 = ai.model_copy(update={"tenant_id": "ai2", "api_key_sha256": [hash_api_key(AI_OTHER_KEY)]})
+    return AppConfig(tenants=[*cfg.tenants, ai, ai2])
+
+
+@pytest.fixture
+def ai_config() -> AppConfig:
+    return make_ai_config()
+
+
+@pytest.fixture
+def ai_tenant(ai_config: AppConfig) -> TenantConfig:
+    t = ai_config.tenant("ai")
+    assert t is not None
+    return t

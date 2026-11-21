@@ -38,6 +38,8 @@ Python, with no LLM dependency and 100% recall on a frozen known-hit suite.
 - The synthetic generator lives in `src/swift_screening/synth/` (importable by tests) instead
   of `tools/synth/`.
 - UK sanctions list connector not shipped: its source format must be verified first (section 9).
+  *Resolved by [ADR-0002](0002-uk-and-ofac-consolidated-connectors.md)*: FCDO UK Sanctions List
+  and OFAC Consolidated connectors added after verification.
 - ISO 20022 XSDs are not vendored (licence to be confirmed). A structural check is used unless
   XSDs are placed in `schemas/iso20022/`.
 - Rate limiting is in-process. Several replicas need a shared store (Phase 3/4).

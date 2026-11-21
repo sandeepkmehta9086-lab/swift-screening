@@ -9,6 +9,7 @@ import threading
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
@@ -18,6 +19,9 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from swift_screening import __version__
+from swift_screening.api.phase2 import register_phase2
+from swift_screening.api.phase3 import register_phase3
+from swift_screening.api.tester import register_tester
 from swift_screening.config.models import AppConfig, TenantConfig
 from swift_screening.decision.models import ScreeningResult
 from swift_screening.decision.reason_codes import ReasonCode
@@ -68,7 +72,62 @@ class EntityBody(BaseModel):
     identifiers: list[dict[str, str]] = Field(default_factory=list, max_length=50)
 
 
-def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
+class ErrorResponse(BaseModel):
+    """Body of every 4xx/5xx response (``detail`` is a list for parameter validation errors)."""
+
+    detail: str | list[dict[str, Any]]
+
+
+# --------------------------------------------------------------------------- OpenAPI documentation
+# The screening routes read the raw body themselves (MT text, XML, JSON with custom errors), so
+# FastAPI cannot infer it. These declarations only document behaviour; they change none of it.
+_RETRY_AFTER = {"Retry-After": {"description": "Seconds to wait", "schema": {"type": "string"}}}
+_ERRORS: dict[int, dict[str, Any]] = {
+    401: {
+        "description": "Missing or invalid API key",
+        "headers": {"WWW-Authenticate": {"schema": {"type": "string"}}},
+    },
+    403: {"description": "Not allowed (e.g. the approver is not a compliance approver)"},
+    404: {"description": "No result with this ID for the caller's tenant"},
+    409: {"description": "Conflict with the current state (e.g. four-eyes rule, closed alert)"},
+    413: {"description": "Payload larger than the tenant's size limit"},
+    415: {"description": "Unsupported Content-Type"},
+    422: {"description": "Empty or invalid request"},
+    429: {"description": "Rate limit exceeded", "headers": _RETRY_AFTER},
+    503: {"description": "Storage unavailable; message not screened", "headers": _RETRY_AFTER},
+}
+
+
+def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
+    return {c: {"model": ErrorResponse, **_ERRORS[c]} for c in codes}
+
+
+def _raw_body(content_types: set[str], schema: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "requestBody": {
+            "required": True,
+            "content": {ct: {"schema": schema} for ct in sorted(content_types)},
+        }
+    }
+
+
+SCREEN_ERRORS = _errors(401, 413, 415, 422, 429, 503)
+MT_BODY = _raw_body(MT_TYPES, {"type": "string", "description": "Raw SWIFT MT message"})
+MX_BODY = _raw_body(MX_TYPES, {"type": "string", "description": "ISO 20022 XML document"})
+ENTITY_BODY = _raw_body({"application/json"}, EntityBody.model_json_schema())
+
+
+def create_app(
+    service: ScreeningService,
+    config: AppConfig,
+    *,
+    batch_workers: int = 2,
+    api_tester: bool = True,
+    postman_dir: Path | None = None,
+    config_manager: Any = None,
+    registry: Any = None,
+    config_path: Path | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="SWIFT Screening Service",
         version=__version__,
@@ -78,6 +137,9 @@ def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
     limiter = RateLimiter()
     app.state.service = service
     app.state.limiter = limiter
+    # Phase 3: the active config can be swapped by a safe reload (ConfigManager).
+    holder: dict[str, AppConfig] = {"config": config}
+    app.state.config_holder = holder
 
     def caller(
         x_api_key: Annotated[str | None, Header()] = None,
@@ -88,7 +150,7 @@ def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
             key = authorization[7:].strip()
         if not key:
             raise HTTPException(401, "missing API key", headers={"WWW-Authenticate": "ApiKey"})
-        tenant = config.tenant_for_key(key)
+        tenant = holder["config"].tenant_for_key(key)
         if tenant is None:
             raise HTTPException(401, "invalid API key", headers={"WWW-Authenticate": "ApiKey"})
         key_id = hashlib.sha256(key.encode()).hexdigest()[:16]
@@ -101,18 +163,24 @@ def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
 
     CallerDep = Annotated[Caller, Depends(caller)]
 
-    async def read_body(request: Request, tenant: TenantConfig, allowed: set[str]) -> bytes:
+    async def read_body(
+        request: Request, tenant: TenantConfig, allowed: set[str], limit: int | None = None
+    ) -> bytes:
+        max_bytes = tenant.max_body_bytes if limit is None else limit
         ctype = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
         if ctype not in allowed:
             raise HTTPException(415, f"content type must be one of {sorted(allowed)}")
         declared = request.headers.get("content-length")
-        if declared and declared.isdigit() and int(declared) > tenant.max_body_bytes:
+        if declared and declared.isdigit() and int(declared) > max_bytes:
             raise HTTPException(413, "payload too large")
-        body = b""
+        chunks: list[bytes] = []
+        size = 0
         async for chunk in request.stream():
-            body += chunk
-            if len(body) > tenant.max_body_bytes:
+            chunks.append(chunk)
+            size += len(chunk)
+            if size > max_bytes:
                 raise HTTPException(413, "payload too large")
+        body = b"".join(chunks)
         if not body.strip():
             raise HTTPException(422, "empty body")
         return body
@@ -137,18 +205,36 @@ def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
             headers={"Retry-After": "5"},
         )
 
-    @app.post("/v1/screen/mt", response_model=ScreeningResult, tags=["screening"])
+    @app.post(
+        "/v1/screen/mt",
+        response_model=ScreeningResult,
+        tags=["screening"],
+        responses=SCREEN_ERRORS,
+        openapi_extra=MT_BODY,
+    )
     async def screen_mt(request: Request, who: CallerDep) -> ScreeningResult:
         body = await read_body(request, who.tenant, MT_TYPES)
         text = body.decode("utf-8", "replace")
         return await run_screen("MT", body, who.tenant, lambda: service.screen_mt(text, who.tenant))
 
-    @app.post("/v1/screen/mx", response_model=ScreeningResult, tags=["screening"])
+    @app.post(
+        "/v1/screen/mx",
+        response_model=ScreeningResult,
+        tags=["screening"],
+        responses=SCREEN_ERRORS,
+        openapi_extra=MX_BODY,
+    )
     async def screen_mx(request: Request, who: CallerDep) -> ScreeningResult:
         body = await read_body(request, who.tenant, MX_TYPES)
         return await run_screen("MX", body, who.tenant, lambda: service.screen_mx(body, who.tenant))
 
-    @app.post("/v1/screen/entity", response_model=ScreeningResult, tags=["screening"])
+    @app.post(
+        "/v1/screen/entity",
+        response_model=ScreeningResult,
+        tags=["screening"],
+        responses=SCREEN_ERRORS,
+        openapi_extra=ENTITY_BODY,
+    )
     async def screen_entity(request: Request, who: CallerDep) -> ScreeningResult:
         body = await read_body(request, who.tenant, {"application/json"})
         try:
@@ -166,37 +252,78 @@ def create_app(service: ScreeningService, config: AppConfig) -> FastAPI:
             "ENTITY", body, who.tenant, lambda: service.screen_entity(req, who.tenant)
         )
 
-    @app.get("/v1/results/{screening_id}", response_model=ScreeningResult, tags=["screening"])
+    @app.get(
+        "/v1/results/{screening_id}",
+        response_model=ScreeningResult,
+        tags=["screening"],
+        responses=_errors(401, 404, 422, 429, 503),
+    )
     async def get_result(screening_id: str, who: CallerDep) -> ScreeningResult:
         result = await run_in_threadpool(service.get_result, who.tenant, screening_id)
         if result is None:
             raise HTTPException(404, "not found")
         return result
 
-    @app.get("/v1/lists/status", response_model=list[ListStatus], tags=["lists"])
+    @app.get(
+        "/v1/lists/status",
+        response_model=list[ListStatus],
+        tags=["lists"],
+        responses=_errors(401, 422, 429),
+    )
     async def lists_status(who: CallerDep) -> list[ListStatus]:
         t = who.tenant
         return [service.store.status(lid, t.lists.sla_for(lid)) for lid in t.lists.enabled]
+
+    register_phase2(
+        app,
+        service,
+        config,
+        caller=caller,
+        read_body=read_body,
+        run_screen=run_screen,
+        errors=_errors,
+        batch_workers=batch_workers,
+    )
+
+    register_phase3(
+        app,
+        service,
+        holder,
+        caller=caller,
+        read_body=read_body,
+        errors=_errors,
+        config_manager=config_manager,
+        registry=registry,
+        config_path=config_path,
+    )
 
     @app.get("/healthz", tags=["ops"])
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    @app.get("/readyz", tags=["ops"])
+    @app.get(
+        "/readyz",
+        tags=["ops"],
+        responses={503: {"description": "Not ready (database down or no list loaded)"}},
+    )
     async def readyz(response: Response) -> dict[str, Any]:
         db_ok = service.db.ping() if service.db is not None else True
         loaded = {
             lid: service.store.state(lid).current_version is not None
-            for t in config.tenants
+            for t in holder["config"].tenants
             for lid in t.lists.enabled
         }
         ready = db_ok and any(loaded.values())
         response.status_code = 200 if ready else 503
-        return {"ready": ready, "database": db_ok, "lists_loaded": loaded}
+        breakers = {b.name: b.state for b in service.breakers.all()}
+        return {"ready": ready, "database": db_ok, "lists_loaded": loaded, "breakers": breakers}
 
-    @app.get("/metrics", tags=["ops"])
+    @app.get("/metrics", tags=["ops"], response_class=PlainTextResponse)
     async def metrics() -> PlainTextResponse:
         return PlainTextResponse(generate_latest(REGISTRY).decode(), media_type=CONTENT_TYPE_LATEST)
+
+    if api_tester:  # browser API tester at "/" (Postman collections); not part of the API
+        register_tester(app, postman_dir)
 
     @app.middleware("http")
     async def security_headers(

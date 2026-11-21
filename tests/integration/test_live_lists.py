@@ -14,7 +14,9 @@ import pytest
 from swift_screening.lists.connectors.base import fetch_source
 from swift_screening.lists.connectors.official import (
     EuFsfConnector,
+    OfacConsolidatedConnector,
     OfacSdnConnector,
+    UkSanctionsListConnector,
     UnConsolidatedConnector,
 )
 
@@ -54,6 +56,30 @@ def test_eu_live() -> None:
     snap = c.snapshot(data, url)
     assert len(snap.entries) == data.count(b"<sanctionEntity ")
     assert len(snap.entries) > 3000
+
+
+def test_ofac_consolidated_live_matches_record_count() -> None:
+    c = OfacConsolidatedConnector()
+    assert c.default_url
+    data = fetch_source(c.default_url, timeout=600)
+    snap = c.snapshot(data, c.default_url)
+    m = re.search(rb"<Record_Count>(\d+)</Record_Count>", data[:5000])
+    assert m and len(snap.entries) == int(m.group(1))
+    assert snap.list_id == "OFAC_CONSOLIDATED"
+
+
+def test_uk_live() -> None:
+    c = UkSanctionsListConnector()
+    assert c.default_url
+    data = fetch_source(c.default_url, timeout=600)
+    snap = c.snapshot(data, c.default_url)
+    assert len(snap.entries) == data.count(b"<Designation>")
+    assert len(snap.entries) > 3000
+    assert snap.published_at is not None
+    types = {e.entry_type for e in snap.entries}
+    assert {"individual", "organisation", "vessel"} <= types
+    vessels = [e for e in snap.entries if e.entry_type == "vessel"]
+    assert sum(any(i.type == "IMO" for i in v.identifiers) for v in vessels) > len(vessels) // 2
 
 
 # Must PASS on the live lists: no listed person or alias resembles these.
@@ -96,6 +122,30 @@ def test_live_lists_common_names_never_block(tmp_path) -> None:  # type: ignore[
     base = make_config().tenant("t1")
     assert base is not None
     t = base.model_copy(update={"lists": ListSettings(enabled=["OFAC_SDN", "UN_CONSOLIDATED"])})
+    svc = ScreeningService(store, AppConfig(tenants=[t]))
+    for i, name in enumerate(COMMON_NAMES):
+        r = svc.screen_mt(mt103(beneficiary=PartySpec(name=name), seed=i), t)
+        assert r.decision != "BLOCK", (name, [h.explanation for h in r.hits])
+        if name in STRICT_PASS:
+            assert r.decision == "PASS", (name, [h.explanation for h in r.hits])
+
+
+def test_live_uk_and_ofac_consolidated_common_names(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Same rule for the UK Sanctions List and the OFAC non-SDN Consolidated list."""
+    from swift_screening.config.models import AppConfig, ListSettings
+    from swift_screening.lists.registry import connector_for, refresh_list
+    from swift_screening.lists.store import ListStore
+    from swift_screening.service import ScreeningService
+    from swift_screening.synth.generator import PartySpec, mt103
+    from tests.conftest import make_config
+
+    store = ListStore(tmp_path)
+    for fmt in ("uk", "ofac-consolidated"):
+        refresh_list(store, connector_for(fmt))
+    base = make_config().tenant("t1")
+    assert base is not None
+    enabled = ["UK_SANCTIONS", "OFAC_CONSOLIDATED"]
+    t = base.model_copy(update={"lists": ListSettings(enabled=enabled)})
     svc = ScreeningService(store, AppConfig(tenants=[t]))
     for i, name in enumerate(COMMON_NAMES):
         r = svc.screen_mt(mt103(beneficiary=PartySpec(name=name), seed=i), t)

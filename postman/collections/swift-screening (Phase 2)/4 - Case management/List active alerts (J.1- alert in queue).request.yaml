@@ -1,0 +1,19 @@
+$kind: http-request
+name: 'List active alerts (J.1: alert in queue)'
+url: '{{baseUrl}}/v1/alerts?status=active&limit=200'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const rows = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    const a = rows.find(x => x.screening_id === pm.collectionVariables.get('blockScreeningId'));
+    pm.test('alert for the BLOCK screening', () => {
+      pm.expect(a).to.exist;
+      pm.expect(a.status).to.eql('open');
+      pm.expect(a.decision).to.eql('BLOCK');
+      pm.expect(a.sla_breached).to.eql(false);
+    });
+    pm.collectionVariables.set('blockAlertId', a.alert_id);
+  language: text/javascript
+order: 2000

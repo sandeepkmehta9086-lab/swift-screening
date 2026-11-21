@@ -1,0 +1,14 @@
+$kind: http-request
+name: List REVIEW alerts (filter)
+url: '{{baseUrl}}/v1/alerts?decision=REVIEW&status=open&limit=200'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const rows = pm.response.json();
+    pm.test('only REVIEW', () => rows.forEach(a => pm.expect(a.decision).to.eql('REVIEW')));
+    const a = rows.find(x => x.screening_id === pm.collectionVariables.get('reviewScreeningId'));
+    pm.test('alert found', () => pm.expect(a).to.exist);
+    pm.collectionVariables.set('reviewAlertId', a.alert_id);
+  language: text/javascript
+order: 10000

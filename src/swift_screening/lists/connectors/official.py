@@ -4,10 +4,14 @@ The element names follow the publicly documented XML exports as known at the tim
   * OFAC SDN / Consolidated "legacy" XML (sdnList / sdnEntry)
   * UN Security Council Consolidated List XML (CONSOLIDATED_LIST / INDIVIDUAL / ENTITY)
   * EU Financial Sanctions Files XML (export / sanctionEntity / nameAlias)
+  * UK Sanctions List XML published by the FCDO (Designations / Designation / Names / Name)
 Source formats change. Each connector fails closed (ListFormatError) if it cannot find what it
 expects, and ``tests/integration/test_live_lists.py`` (opt-in) checks them against live files.
 See Agent.md section 9: verify current URLs and formats before production use.
-UK lists are intentionally not shipped until the current source format is verified.
+
+UK: the OFSI Consolidated List closed on 28 January 2026; the FCDO UK Sanctions List is the
+single source of UK designations. Element names were taken from the live file (2026-11-17);
+see docs/adr/0002-uk-and-ofac-consolidated-connectors.md.
 """
 
 from __future__ import annotations
@@ -181,6 +185,13 @@ class OfacSdnConnector(ListConnector):
         return entries, published
 
 
+class OfacConsolidatedConnector(OfacSdnConnector):
+    """OFAC Consolidated (non-SDN) lists: SSI, NS-MBS, CMIC, PLC, ... Same XML as the SDN file."""
+
+    list_id = "OFAC_CONSOLIDATED"
+    default_url = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/CONSOLIDATED.XML"
+
+
 class UnConsolidatedConnector(ListConnector):
     list_id = "UN_CONSOLIDATED"
     default_url = "https://scsanctions.un.org/resources/xml/en/consolidated.xml"
@@ -319,4 +330,162 @@ class EuFsfConnector(ListConnector):
         return entries, published
 
 
-__all__ = ["EuFsfConnector", "OfacSdnConnector", "UnConsolidatedConnector", "local"]
+def _all(el: etree._Element | None, *path: str) -> list[etree._Element]:
+    """Elements reached by following ``path`` (local names) below ``el``, at every branch."""
+    level = [el] if el is not None else []
+    for name in path:
+        level = [c for parent in level for c in children(parent, name)]
+    return level
+
+
+def _texts(el: etree._Element | None, *path: str) -> list[str]:
+    return [t for e in _all(el, *path) if (t := text(e))]
+
+
+# A registration number is usually given with a label, sometimes several in one value
+# ("UK Company no. 06527449", "Tax ID No. 7718989383 (Russia); Registration Number
+# 1147746803049 (Russia)"). The label makes the value unmatchable against a structured
+# identifier in a payment, so every embedded number is indexed as well as the raw value
+# (kept for unlabelled forms such as "Ma.Bko.2013.M.1610"). Short fragments are skipped.
+_REG_NUMBER_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9/-]*\d[A-Za-z0-9/-]*")
+
+
+def _registration_numbers(raw: str) -> list[str]:
+    values = [raw.strip()] + [t for t in _REG_NUMBER_RE.findall(raw) if len(t) >= 5]
+    return [v for v in dict.fromkeys(values) if v]
+
+
+UK_NAT_ID = ("NationalIdentifierDetails", "NationalIdentifier", "NationalIdentifierNumber")
+
+UK_ENTRY_TYPES: dict[str, EntryType] = {
+    "individual": "individual",
+    "entity": "organisation",
+    "ship": "vessel",
+}
+
+
+class UkSanctionsListConnector(ListConnector):
+    """FCDO UK Sanctions List (XML). Since 28 Jan 2026 the single source of UK designations.
+
+    Name parts Name1..Name6 are joined in order (Name6 is the surname or the whole entity/ship
+    name). The NameType casing varies in the live file ("Primary name", "ALias"), so it is
+    compared case-insensitively, and an unknown NameType is kept as a strong alias: a name is
+    never dropped.
+    """
+
+    list_id = "UK_SANCTIONS"
+    default_url = "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml"
+
+    def parse(self, data: bytes) -> tuple[list[WatchlistEntry], datetime | None]:
+        published = None
+        m = re.search(rb"<(?:\w+:)?DateGenerated>([^<]+)<", data[:4000])
+        if m:
+            published = _parse_date(m.group(1).decode(), "%d/%m/%Y", "%Y-%m-%d")
+        entries = [self._record(el) for el in iter_records(data, "Designation")]
+        return entries, published
+
+    def _record(self, el: etree._Element) -> WatchlistEntry:
+        uid = text(el, "UniqueID")
+        if not uid:
+            raise ListFormatError("UK Designation without UniqueID")
+        kind = (text(el, "IndividualEntityShip") or "").lower()
+        entry_type: EntryType = UK_ENTRY_TYPES.get(kind, "unknown")
+
+        primary: list[str] = []
+        strong: list[str] = []
+        weak: list[str] = []
+        for n in _all(el, "Names", "Name"):
+            full = _join(*(text(n, f"Name{i}") for i in range(1, 7)))
+            if not full:
+                continue
+            name_type = (text(n, "NameType") or "").lower()
+            strength = (text(n, "AliasStrength") or "").lower()
+            if name_type == "primary name":
+                primary.append(full)
+            elif strength.startswith("low"):
+                weak.append(full)
+            else:  # "primary name variation", "alias", good-quality or unknown
+                strong.append(full)
+        strong += _texts(el, "NonLatinNames", "NonLatinName", "NameNonLatinScript")
+        ordered = primary + strong + weak
+        if not ordered:
+            raise ListFormatError(f"UK designation {uid} has no name")
+        # Fall back to the first available name rather than dropping the designation.
+        name = ordered[0]
+        aliases = [a for a in dict.fromkeys(primary[1:] + strong) if a != name]
+        weak_aliases = [w for w in dict.fromkeys(weak) if w != name and w not in aliases]
+
+        individual = _all(el, "IndividualDetails", "Individual")
+        entity = _all(el, "EntityDetails", "Entity")
+        ship = _all(el, "ShipDetails", "Ship")
+        idents: list[EntryIdentifier] = []
+        for ind in individual:
+            idents += [
+                EntryIdentifier(type="PASSPORT", value=v)
+                for v in _texts(ind, "PassportDetails", "Passport", "PassportNumber")
+            ]
+            idents += [
+                EntryIdentifier(type="NATIONAL_ID", value=v) for v in _texts(ind, *UK_NAT_ID)
+            ]
+        for ent in entity:
+            for raw in _texts(ent, "BusinessRegistrationNumbers", "BusinessRegistrationNumber"):
+                idents += [
+                    EntryIdentifier(type="OTHER", value=v) for v in _registration_numbers(raw)
+                ]
+        for s in ship:
+            idents += [
+                EntryIdentifier(type="IMO", value=v) for v in _texts(s, "IMONumbers", "IMONumber")
+            ]
+
+        attributes: dict[str, list[str]] = {}
+        for label, values in (
+            ("Designation source", _texts(el, "DesignationSource")),
+            ("UN reference number", _texts(el, "UNReferenceNumber")),
+            ("OFSI group ID", _texts(el, "OFSIGroupID")),
+            ("Sanctions imposed", _texts(el, "SanctionsImposed")),
+            ("Title", _texts(el, "Titles", "Title")),
+            ("Gender", [v for i in individual for v in _texts(i, "Genders", "Gender")]),
+            ("Position", [v for i in individual for v in _texts(i, "Positions", "Position")]),
+            (
+                "Type of entity",
+                [v for e in entity for v in _texts(e, "TypeOfEntities", "TypeOfEntity")],
+            ),
+            (
+                "Flag",
+                [
+                    v
+                    for s in ship
+                    for v in _texts(s, "CurrentBelievedFlagOfShips", "CurrentBelievedFlagOfShip")
+                ],
+            ),
+        ):
+            if values:
+                attributes[label] = values
+
+        return WatchlistEntry(
+            list_id=self.list_id,
+            entry_id=uid,
+            entry_type=entry_type,
+            name=name,
+            aliases=aliases,
+            weak_aliases=weak_aliases,
+            identifiers=idents,
+            dates_of_birth=[v for i in individual for v in _texts(i, "DOBs", "DOB")],
+            nationalities=[
+                v for i in individual for v in _texts(i, "Nationalities", "Nationality")
+            ],
+            countries=sorted(set(_texts(el, "Addresses", "Address", "AddressCountry"))),
+            programs=_texts(el, "RegimeName"),
+            remarks=text(el, "OtherInformation"),
+            attributes=attributes,
+        )
+
+
+__all__ = [
+    "EuFsfConnector",
+    "OfacConsolidatedConnector",
+    "OfacSdnConnector",
+    "UkSanctionsListConnector",
+    "UnConsolidatedConnector",
+    "local",
+]

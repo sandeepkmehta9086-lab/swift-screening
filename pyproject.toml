@@ -23,6 +23,9 @@ dependencies = [
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.2"]
+llm = [
+    "anthropic>=1.0",
+]
 
 [project.scripts]
 swift-screening = "swift_screening.cli:main"
@@ -36,6 +39,7 @@ dev = [
     "types-PyYAML",
     "lxml-stubs",
     "pytest-cov>=7.1.0",
+    "schemathesis>=4",
 ]
 
 [build-system]
@@ -66,6 +70,9 @@ ignore = ["S101", "RUF001", "RUF002", "RUF003", "SIM108"]
 # Seeded PRNG for synthetic test data, never for security.
 "src/swift_screening/synth/**" = ["S311"]
 "tools/**" = ["S311"]
+# Postman collection data: long lines are embedded JavaScript test scripts.
+"tools/build_postman_phase2.py" = ["S311", "E501"]
+"tools/build_postman_phase3.py" = ["E501"]
 # Decision.PASS is a screening outcome, not a password.
 "src/swift_screening/decision/models.py" = ["S105"]
 

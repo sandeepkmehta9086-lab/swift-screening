@@ -1,0 +1,30 @@
+$kind: http-request
+name: 'Label hit as true match (J.5: training pair stored)'
+url: '{{baseUrl}}/v1/feedback/{{explainScreeningId}}'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "label": "true_match",
+      "reason": "Confirmed by passport copy",
+      "analyst_id": "analyst-9",
+      "hit_ids": [
+        "hit_1"
+      ]
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const rows = pm.response.json();
+    pm.test('201', () => pm.response.to.have.status(201));
+    pm.test('one labelled pair', () => {
+      pm.expect(rows.length).to.eql(1);
+      pm.expect(rows[0].label).to.eql('true_match');
+      pm.expect(rows[0].pair.entry_id).to.eql('FX-0007');
+      pm.expect(rows[0].pair.list_version).to.be.a('string');
+    });
+  language: text/javascript
+order: 1000

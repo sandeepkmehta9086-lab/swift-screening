@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 
 import pytest
@@ -11,7 +12,7 @@ from swift_screening.api.app import create_app
 from swift_screening.config.models import AppConfig
 from swift_screening.service import ScreeningService
 from swift_screening.synth.generator import PartySpec, mt103, pacs008
-from tests.conftest import OTHER_KEY, PUBLIC_KEY, TEST_KEY, auth
+from tests.conftest import FIXTURES, OTHER_KEY, PUBLIC_KEY, TEST_KEY, auth
 
 MT_HEADERS = {**auth(), "Content-Type": "text/plain"}
 MX_HEADERS = {**auth(), "Content-Type": "application/xml"}
@@ -251,7 +252,11 @@ def test_lists_status(client: TestClient) -> None:
     r = client.get("/v1/lists/status", headers=auth())
     assert r.status_code == 200
     rows = {row["list_id"]: row for row in r.json()}
-    assert rows["FIXTURE_SANCTIONS"]["entries"] == 23 and not rows["FIXTURE_SANCTIONS"]["stale"]
+    fixture = json.loads((FIXTURES / "fixture_sanctions.json").read_text(encoding="utf-8"))
+    expected = len(fixture["entries"])
+    assert expected >= 24  # the fixture list only ever grows (regression cases reference it)
+    assert rows["FIXTURE_SANCTIONS"]["entries"] == expected
+    assert not rows["FIXTURE_SANCTIONS"]["stale"]
 
 
 def test_health_ready_metrics_openapi(client: TestClient) -> None:

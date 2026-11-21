@@ -1,0 +1,23 @@
+$kind: http-request
+name: Approval by a second analyst (closes as false positive)
+url: '{{baseUrl}}/v1/alerts/{{blockAlertId}}/approval'
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "approve": true,
+      "reason": "Second review agrees",
+      "analyst_id": "analyst-2"
+    }
+scripts:
+- type: afterResponse
+  code: |-
+    const a = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('closed_false_positive', () => pm.expect(a.status).to.eql('closed_false_positive'));
+    pm.test('approver recorded', () => pm.expect(a.approver_id).to.eql('analyst-2'));
+  language: text/javascript
+order: 7000

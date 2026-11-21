@@ -1,0 +1,17 @@
+$kind: http-request
+name: Get alert detail (side-by-side evidence with highlights)
+url: '{{baseUrl}}/v1/alerts/{{blockAlertId}}'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const a = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('evidence with highlights', () => {
+      const e = a.evidence[0];
+      pm.expect(e.entry_id).to.eql('FX-0007');
+      pm.expect(e.input_highlights.length).to.be.above(0);
+    });
+    pm.test('full result embedded', () => pm.expect(a.result.screening_id).to.eql(pm.collectionVariables.get('blockScreeningId')));
+  language: text/javascript
+order: 3000

@@ -21,6 +21,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("SWIFT_SCREENING_CONFIG", str(CONFIG))
     monkeypatch.setenv("SWIFT_SCREENING_DATABASE_URL", f"sqlite:///{tmp_path / 'cli.db'}")
     monkeypatch.setenv("SWIFT_SCREENING_LIST_STORE", str(tmp_path / "lists"))
+    monkeypatch.setenv("SWIFT_SCREENING_REGISTRY_DIR", str(tmp_path / "registry"))
     monkeypatch.setenv("SWIFT_SCREENING_LOG_JSON", "false")
     return tmp_path
 

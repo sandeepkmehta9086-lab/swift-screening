@@ -1,0 +1,24 @@
+$kind: http-request
+name: AI layer status for the demo-ai tenant
+url: '{{baseUrl}}/v1/ai/status'
+method: GET
+scripts:
+- type: afterResponse
+  code: |-
+    const r = pm.response.json();
+    pm.test('200', () => pm.response.to.have.status(200));
+    pm.test('scorer in shadow mode', () => pm.expect(r.tenant.scorer.mode).to.eql('shadow'));
+    pm.test('semantic matcher on', () => pm.expect(r.tenant.semantic.enabled).to.eql(true));
+    pm.test('LLM extraction on, external LLMs not allowed', () => {
+      pm.expect(r.tenant.llm.extract).to.eql(true);
+      pm.expect(r.tenant.llm.allow_external).to.eql(false);
+    });
+    pm.test('versioned prompts', () => pm.expect(r.prompt_versions.extract_entities).to.match(/^extract_entities\.v\d+$/));
+    pm.test('scorer version', () => pm.expect(r.scorer_version).to.eql('precision-scorer-v1'));
+    pm.test('webhook secret never exposed', () => pm.expect(JSON.stringify(r)).to.not.include('webhook_secret'));
+    pm.collectionVariables.set('llmProvider', r.llm_provider);
+    // Unique message reference per run: identical messages are idempotent replays (H.7), so a
+    // re-run against the same database would otherwise get the first run's (closed) alerts.
+    pm.collectionVariables.set('runId', 'P' + Date.now().toString(36).toUpperCase());
+  language: text/javascript
+order: 1000

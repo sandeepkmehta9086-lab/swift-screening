@@ -172,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
     hk.add_argument("key")
     hk.set_defaults(fn=lambda a, s: print(hash_api_key(a.key)) or 0)
 
+    from swift_screening import cli_phase3
+
+    cli_phase3.register(sub, lists)
+
     sub.add_parser("demo").set_defaults(fn=cmd_demo)
     sv = sub.add_parser("serve")
     sv.add_argument("--host", default="127.0.0.1")
